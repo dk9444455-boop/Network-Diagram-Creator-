@@ -1,0 +1,4215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetDraw — Network Diagram Tool</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --panel: #0f1422;
+    --panel2: #141929;
+    --border: #1e2d4a;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #39ff14;
+    --text: #c8d8f0;
+    --text-dim: #5a7090;
+    --router: #00d4ff;
+    --switch: #39ff14;
+    --hub: #ffaa00;
+    --firewall: #ff3366;
+    --pc: #a78bfa;
+    --laptop: #34d399;
+    --server: #fb923c;
+    --cloud: #67e8f9;
+    --wrouter: #f472b6;
+    --wlc: #818cf8;
+    --ap: #2dd4bf;
+    --cable: #00d4ff;
+    --glow: 0 0 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    z-index: 100;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.4rem;
+    color: var(--accent);
+    text-shadow: var(--glow) var(--accent);
+    letter-spacing: 2px;
+  }
+  .logo span { color: var(--accent2); }
+
+  .header-tools {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .hbtn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .hbtn:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 8px rgba(0,212,255,0.3); }
+  .hbtn.danger:hover { border-color: var(--firewall); color: var(--firewall); box-shadow: 0 0 8px rgba(255,51,102,0.3); }
+
+  .mode-indicator {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    padding: 5px 12px;
+    border-radius: 3px;
+    border: 1px solid;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .mode-indicator.select { border-color: var(--accent); color: var(--accent); }
+  .mode-indicator.connect { border-color: var(--accent3); color: var(--accent3); box-shadow: 0 0 8px rgba(57,255,20,0.3); }
+  .mode-indicator.delete { border-color: var(--firewall); color: var(--firewall); box-shadow: 0 0 8px rgba(255,51,102,0.3); }
+  .mode-indicator.label { border-color: #a78bfa; color: #a78bfa; box-shadow: 0 0 8px rgba(167,139,250,0.3); }
+  .mode-indicator.notepad { border-color: #fb923c; color: #fb923c; box-shadow: 0 0 8px rgba(251,146,60,0.3); }
+
+  /* ── LAYOUT ── */
+  .workspace {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 200px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    padding: 14px 12px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .device-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    cursor: grab;
+    transition: all 0.2s;
+    background: var(--panel2);
+    position: relative;
+    overflow: hidden;
+  }
+  .device-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+  .device-card.router::before { background: var(--router); }
+  .device-card.switch::before { background: var(--switch); }
+  .device-card.hub::before { background: var(--hub); }
+  .device-card.firewall::before { background: var(--firewall); }
+  .device-card.pc::before { background: var(--pc); }
+  .device-card.laptop::before { background: var(--laptop); }
+  .device-card.server::before { background: var(--server); }
+  .device-card.cloud::before { background: var(--cloud); }
+  .device-card.wrouter::before { background: var(--wrouter); }
+  .device-card.wlc::before { background: var(--wlc); }
+  .device-card.ap::before { background: var(--ap); }
+
+  .device-card:hover {
+    transform: translateX(4px);
+    border-color: rgba(0,212,255,0.4);
+  }
+  .device-card:active { cursor: grabbing; }
+
+  .device-card svg {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .device-info { flex: 1; min-width: 0; }
+  .device-name {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .device-desc {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    line-height: 1.3;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* ── TOOLS SECTION ── */
+  .tool-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 10px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    transition: all 0.2s;
+    text-align: left;
+  }
+  .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tool-btn.active { border-color: var(--accent3); color: var(--accent3); background: rgba(57,255,20,0.05); box-shadow: 0 0 8px rgba(57,255,20,0.2); }
+  .tool-btn.active-del { border-color: var(--firewall); color: var(--firewall); background: rgba(255,51,102,0.05); }
+
+  /* ── INFO PANEL ── */
+  .info-panel {
+    padding: 10px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+    flex: 1;
+  }
+  .info-panel .prop-label { color: var(--accent2); }
+  .info-panel .prop-value { color: var(--text); }
+
+  /* ── CANVAS AREA ── */
+  .canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(0,212,255,0.03) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(255,107,53,0.03) 0%, transparent 60%),
+      var(--bg);
+  }
+
+  .canvas-wrap.label-mode { cursor: cell; }
+  .canvas-wrap.notepad-mode { cursor: cell; }
+
+  .canvas-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(30,45,74,0.5) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30,45,74,0.5) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  #canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* SVG connection lines */
+  #svg-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .cable-line {
+    stroke: var(--cable);
+    stroke-width: 2.5;
+    fill: none;
+    stroke-dasharray: none;
+    opacity: 0.7;
+    filter: drop-shadow(0 0 4px var(--cable));
+    pointer-events: stroke;
+    cursor: pointer;
+    transition: stroke 0.2s, opacity 0.2s;
+  }
+  .cable-line:hover { stroke-width: 4; opacity: 1; }
+  .cable-line.selected { stroke: var(--accent2); opacity: 1; filter: drop-shadow(0 0 6px var(--accent2)); }
+  .cable-line.temp { stroke-dasharray: 8 4; opacity: 0.5; }
+
+  /* Wireless link — dashed cyan-green with signal glow */
+  .cable-line.wireless {
+    stroke: #a3e635;
+    stroke-dasharray: 6 5;
+    stroke-width: 2;
+    opacity: 0.75;
+    filter: drop-shadow(0 0 5px #a3e635);
+  }
+  .cable-line.wireless:hover { stroke-width: 3.5; opacity: 1; }
+  .cable-line.wireless.selected { stroke: var(--accent2); }
+
+  /* ── DEVICE NODES ── */
+  .device-node {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: grab;
+    transition: filter 0.15s;
+    z-index: 10;
+  }
+  .device-node:active { cursor: grabbing; }
+
+  .device-node .node-body {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid;
+    background: rgba(15,20,34,0.9);
+    position: relative;
+    transition: all 0.2s;
+  }
+
+  .device-node .node-body svg {
+    width: 38px;
+    height: 38px;
+  }
+
+  .device-node.router .node-body { border-color: var(--router); box-shadow: 0 0 12px rgba(0,212,255,0.3), inset 0 0 20px rgba(0,212,255,0.05); }
+  .device-node.switch .node-body { border-color: var(--switch); box-shadow: 0 0 12px rgba(57,255,20,0.3), inset 0 0 20px rgba(57,255,20,0.05); }
+  .device-node.hub .node-body { border-color: var(--hub); box-shadow: 0 0 12px rgba(255,170,0,0.3), inset 0 0 20px rgba(255,170,0,0.05); }
+  .device-node.firewall .node-body { border-color: var(--firewall); box-shadow: 0 0 12px rgba(255,51,102,0.3), inset 0 0 20px rgba(255,51,102,0.05); }
+  .device-node.pc .node-body { border-color: var(--pc); box-shadow: 0 0 12px rgba(167,139,250,0.3), inset 0 0 20px rgba(167,139,250,0.05); }
+  .device-node.laptop .node-body { border-color: var(--laptop); box-shadow: 0 0 12px rgba(52,211,153,0.3), inset 0 0 20px rgba(52,211,153,0.05); }
+  .device-node.server .node-body { border-color: var(--server); box-shadow: 0 0 12px rgba(251,146,60,0.3), inset 0 0 20px rgba(251,146,60,0.05); }
+  .device-node.cloud .node-body { border-color: var(--cloud); box-shadow: 0 0 12px rgba(103,232,249,0.3), inset 0 0 20px rgba(103,232,249,0.05); }
+  .device-node.wrouter .node-body { border-color: var(--wrouter); box-shadow: 0 0 12px rgba(244,114,182,0.3), inset 0 0 20px rgba(244,114,182,0.05); }
+  .device-node.wlc .node-body { border-color: var(--wlc); box-shadow: 0 0 12px rgba(129,140,248,0.3), inset 0 0 20px rgba(129,140,248,0.05); }
+  .device-node.ap .node-body { border-color: var(--ap); box-shadow: 0 0 12px rgba(45,212,191,0.3), inset 0 0 20px rgba(45,212,191,0.05); }
+
+  .device-node.selected .node-body {
+    transform: scale(1.08);
+    filter: brightness(1.3);
+  }
+
+  .device-node .node-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text);
+    text-align: center;
+    white-space: nowrap;
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: rgba(10,14,26,0.8);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+
+  .device-node .port-ring {
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 2px dashed transparent;
+    pointer-events: none;
+    transition: border-color 0.2s;
+  }
+
+  .connect-mode .device-node:hover .port-ring {
+    border-color: var(--accent3);
+    animation: spin-ring 3s linear infinite;
+  }
+
+  @keyframes spin-ring {
+    to { transform: rotate(360deg); }
+  }
+
+  .pulse-dot {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent3);
+    animation: pulse-anim 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse-anim {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(1.5); }
+  }
+
+  /* ── PACKET ANIMATION ── */
+  .packet {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent), 0 0 16px var(--accent);
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  /* ── TOOLTIP / STATUS BAR ── */
+  .status-bar {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15,20,34,0.9);
+    border: 1px solid var(--border);
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+
+  /* ── DEVICE INFO POPUP ── */
+  .device-popup {
+    position: absolute;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    min-width: 220px;
+    z-index: 200;
+    pointer-events: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    display: none;
+  }
+
+  .device-popup.visible { display: block; }
+
+  .popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .popup-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+
+  .popup-close {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 3px;
+    transition: color 0.2s;
+  }
+  .popup-close:hover { color: var(--firewall); }
+
+  .popup-rows {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    line-height: 2;
+  }
+  .popup-row { display: flex; justify-content: space-between; gap: 12px; }
+  .popup-key { color: var(--text-dim); }
+  .popup-val { color: var(--accent); }
+
+  .popup-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .popup-btn {
+    flex: 1;
+    padding: 5px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 0.7rem;
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .popup-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+  .popup-btn.send { border-color: rgba(0,212,255,0.4); color: var(--accent); }
+  .popup-btn.send:hover { background: rgba(0,212,255,0.1); }
+  .popup-btn.del-btn:hover { border-color: var(--firewall); color: var(--firewall); }
+
+  /* ── ACTIVITY LOG ── */
+  .activity-log {
+    width: 220px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .log-header {
+    padding: 12px 14px 8px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .log-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); animation: pulse-anim 1.5s ease-in-out infinite; }
+
+  .log-entries {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .log-entries::-webkit-scrollbar { width: 4px; }
+  .log-entries::-webkit-scrollbar-track { background: transparent; }
+  .log-entries::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .log-entry {
+    padding: 5px 8px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    line-height: 1.4;
+    border-left: 2px solid;
+    background: rgba(15,20,34,0.6);
+    animation: log-in 0.3s ease;
+  }
+
+  @keyframes log-in {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .log-entry.info { border-color: var(--accent); color: var(--text-dim); }
+  .log-entry.success { border-color: var(--accent3); color: var(--accent3); }
+  .log-entry.warn { border-color: var(--hub); color: var(--hub); }
+  .log-entry.error { border-color: var(--firewall); color: var(--firewall); }
+
+  .log-time { opacity: 0.5; font-size: 0.6rem; }
+
+  /* ── SCROLLBAR ── */
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── CANVAS EMPTY STATE ── */
+  .canvas-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0.25;
+  }
+  .canvas-hint svg { width: 80px; height: 80px; margin-bottom: 14px; }
+  .canvas-hint p { font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; line-height: 1.8; color: var(--accent); }
+
+  /* ── CLI MODAL ── */
+  .cli-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(3px);
+  }
+  .cli-overlay.visible { display: flex; }
+
+  .cli-modal {
+    width: 720px;
+    max-width: 96vw;
+    height: 520px;
+    max-height: 90vh;
+    background: #0a0c0f;
+    border: 1px solid #1e3a2f;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.8), 0 0 0 1px rgba(57,255,20,0.08);
+    overflow: hidden;
+  }
+
+  .cli-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: #0d1117;
+    border-bottom: 1px solid #1a2e1a;
+    flex-shrink: 0;
+  }
+  .cli-titlebar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .cli-dots { display: flex; gap: 6px; }
+  .cli-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .cli-dot.red   { background: #ff5f57; }
+  .cli-dot.yel   { background: #febc2e; }
+  .cli-dot.grn   { background: #28c840; }
+
+  .cli-device-name {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: #39ff14;
+    letter-spacing: 1px;
+    opacity: 0.85;
+  }
+
+  .cli-close-btn {
+    background: none;
+    border: none;
+    color: #4a6060;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 3px;
+    transition: color 0.2s;
+    line-height: 1;
+  }
+  .cli-close-btn:hover { color: #ff3366; }
+
+  .cli-output {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.65;
+    color: #c8ffc8;
+    background: #0a0c0f;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .cli-output::-webkit-scrollbar { width: 5px; }
+  .cli-output::-webkit-scrollbar-track { background: transparent; }
+  .cli-output::-webkit-scrollbar-thumb { background: #1a3020; border-radius: 3px; }
+
+  .cli-output .cli-prompt { color: #39ff14; }
+  .cli-output .cli-cmd    { color: #e2e8f0; }
+  .cli-output .cli-out    { color: #94a3b8; }
+  .cli-output .cli-err    { color: #ff5566; }
+  .cli-output .cli-ok     { color: #39ff14; }
+  .cli-output .cli-warn   { color: #ffaa00; }
+  .cli-output .cli-banner { color: #00d4ff; }
+  .cli-output .cli-hl     { color: #f472b6; }
+
+  .cli-input-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px 12px;
+    background: #0a0c0f;
+    border-top: 1px solid #0f1f0f;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+  .cli-prompt-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    color: #39ff14;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cli-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    color: #e2e8f0;
+    caret-color: #39ff14;
+  }
+
+  /* Context menu */
+  .ctx-menu {
+    position: absolute;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px;
+    z-index: 300;
+    min-width: 160px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    display: none;
+  }
+  .ctx-menu.visible { display: block; }
+  .ctx-item {
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.15s, color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 600;
+  }
+  .ctx-item:hover { background: rgba(0,212,255,0.1); color: var(--accent); }
+  .ctx-item.danger:hover { background: rgba(255,51,102,0.1); color: var(--firewall); }
+  .ctx-sep { height: 1px; background: var(--border); margin: 3px 4px; }
+
+  /* ── WHITEBOARD ── */
+  .wb-toggle-btn.active {
+    border-color: #ff6b35;
+    color: #ff6b35;
+    box-shadow: 0 0 10px rgba(255,107,53,0.4);
+    background: rgba(255,107,53,0.08);
+  }
+
+  #wb-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 500;
+    pointer-events: none;
+    display: none;
+  }
+  #wb-overlay.active {
+    display: block;
+    pointer-events: auto;
+    cursor: crosshair;
+  }
+  #wb-overlay.wb-cursor-pen         { cursor: crosshair; }
+  #wb-overlay.wb-cursor-pencil      { cursor: crosshair; }
+  #wb-overlay.wb-cursor-highlighter { cursor: crosshair; }
+  #wb-overlay.wb-cursor-marker      { cursor: crosshair; }
+  #wb-overlay.wb-cursor-eraser      { cursor: cell; }
+  #wb-overlay.wb-cursor-line        { cursor: crosshair; }
+  #wb-overlay.wb-cursor-rect        { cursor: crosshair; }
+  #wb-overlay.wb-cursor-circle      { cursor: crosshair; }
+  #wb-overlay.wb-cursor-arrow       { cursor: crosshair; }
+  #wb-overlay.wb-cursor-text        { cursor: text; }
+  #wb-overlay.wb-cursor-select      { cursor: default; }
+
+  #wb-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Toolbar */
+  #wb-toolbar {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 4px;
+    background: rgba(10, 14, 26, 0.96);
+    border: 1px solid #1e2d4a;
+    border-radius: 40px;
+    padding: 6px 14px;
+    z-index: 600;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,212,255,0.08);
+    backdrop-filter: blur(8px);
+    user-select: none;
+  }
+  #wb-toolbar.active { display: flex; }
+
+  .wb-sep {
+    width: 1px;
+    height: 24px;
+    background: #1e2d4a;
+    margin: 0 4px;
+    flex-shrink: 0;
+  }
+
+  .wb-tool {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #5a7090;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .wb-tool:hover { color: #c8d8f0; background: rgba(0,212,255,0.08); border-color: rgba(0,212,255,0.2); }
+  .wb-tool.active { color: #ff6b35; background: rgba(255,107,53,0.12); border-color: rgba(255,107,53,0.4); box-shadow: 0 0 6px rgba(255,107,53,0.3); }
+
+  .wb-tool-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: #5a7090;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 0 2px;
+    white-space: nowrap;
+  }
+
+  /* color swatches */
+  .wb-color-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .wb-swatch {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+    flex-shrink: 0;
+  }
+  .wb-swatch:hover { transform: scale(1.2); }
+  .wb-swatch.active { border-color: #fff; transform: scale(1.15); }
+
+  .wb-custom-color {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    border: 1px solid #1e2d4a;
+    cursor: pointer;
+    background: transparent;
+    padding: 0;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  /* size slider */
+  .wb-size-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wb-size-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: #5a7090;
+    min-width: 16px;
+    text-align: right;
+  }
+  .wb-slider {
+    -webkit-appearance: none;
+    width: 70px; height: 4px;
+    border-radius: 2px;
+    background: #1e2d4a;
+    outline: none;
+    cursor: pointer;
+  }
+  .wb-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #ff6b35;
+    cursor: pointer;
+  }
+
+  /* opacity slider */
+  .wb-opacity-slider {
+    -webkit-appearance: none;
+    width: 50px; height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, transparent, #fff);
+    outline: none;
+    cursor: pointer;
+  }
+  .wb-opacity-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #00d4ff;
+    cursor: pointer;
+  }
+
+  /* action buttons */
+  .wb-action {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid #1e2d4a;
+    background: transparent;
+    color: #5a7090;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .wb-action:hover { border-color: #00d4ff; color: #00d4ff; }
+  .wb-action.danger:hover { border-color: #ff3366; color: #ff3366; }
+
+  /* text input overlay */
+  #wb-text-input {
+    position: absolute;
+    background: transparent;
+    border: 1px dashed rgba(255,107,53,0.5);
+    border-radius: 3px;
+    color: inherit;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    padding: 2px 6px;
+    outline: none;
+    min-width: 80px;
+    min-height: 24px;
+    resize: none;
+    z-index: 700;
+    display: none;
+    white-space: pre;
+    overflow: hidden;
+  }
+
+  /* close / minimize wb hint */
+  #wb-hint {
+    position: absolute;
+    bottom: 52px;
+    right: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: rgba(255,107,53,0.4);
+    pointer-events: none;
+    z-index: 600;
+    display: none;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  #wb-hint.active { display: block; }
+
+  /* ── LABELS & NOTEPADS Styles ── */
+  .network-label {
+    position: absolute;
+    z-index: 15;
+    background: rgba(15, 20, 34, 0.9);
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: grab;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .network-label:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 8px rgba(0,212,255,0.25);
+  }
+  .network-label:active {
+    cursor: grabbing;
+  }
+  .network-label .label-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    min-width: 60px;
+    width: 80px;
+  }
+  .network-label .label-drag-handle {
+    color: var(--text-dim);
+    font-size: 0.65rem;
+    user-select: none;
+    cursor: grab;
+  }
+  .network-label .label-close-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 0.8rem;
+    line-height: 1;
+    padding: 0 2px;
+    display: none;
+  }
+  .network-label:hover .label-close-btn {
+    display: inline-block;
+  }
+  .network-label .label-close-btn:hover {
+    color: var(--firewall);
+  }
+
+  .network-notepad {
+    position: absolute;
+    z-index: 15;
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 200px;
+    height: 140px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    overflow: hidden;
+    resize: both;
+    min-width: 120px;
+    min-height: 80px;
+  }
+  .network-notepad .notepad-header {
+    background: var(--panel2);
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent2);
+    cursor: move;
+    user-select: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .network-notepad .notepad-close-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+  .network-notepad .notepad-close-btn:hover {
+    color: var(--firewall);
+  }
+  .network-notepad .notepad-body {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.72rem;
+    padding: 6px;
+    resize: none;
+    line-height: 1.4;
+  }
+
+  /* Interactive Selection Outline Styles */
+  .network-label.selected {
+    border: 2px solid var(--accent2) !important;
+    box-shadow: 0 0 12px rgba(255,107,53,0.5) !important;
+  }
+  .network-notepad.selected {
+    border: 2px solid var(--accent2) !important;
+    box-shadow: 0 0 12px rgba(255,107,53,0.5) !important;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">NET<span>DRAW</span> <small style="font-size:0.55rem;opacity:0.5;letter-spacing:1px">v2.0</small></div>
+  <div class="header-tools">
+    <span class="mode-indicator select" id="mode-indicator">◈ SELECT</span>
+    <button class="hbtn" onclick="exportDiagram()">⬇ Export</button>
+    <button class="hbtn" id="btn-export-color" title="Download Color Topology" onclick="toggleExportMenu(event, 'color')">⬇ Color</button>
+    <button class="hbtn" id="btn-export-bw" title="Download B&amp;W Topology" onclick="toggleExportMenu(event, 'bw')">⬇ B&amp;W</button>
+    <button class="hbtn" onclick="clearCanvas()">↺ Reset</button>
+    <button class="hbtn" onclick="simulateAll()">▶ Simulate</button>
+    <button class="hbtn wb-toggle-btn" id="wb-toggle-btn" onclick="toggleWhiteboard()">✏ Whiteboard</button>
+    <button class="hbtn danger" onclick="clearPresentation()">✕ Clear Pres.</button>
+  </div>
+</header>
+
+<!-- WHITEBOARD TOOLBAR -->
+<div id="wb-toolbar">
+  <!-- Draw tools -->
+  <span class="wb-tool-label">Draw</span>
+  <button class="wb-tool"        id="wbt-pencil"      title="Pencil"     onclick="wbSetTool('pencil')">✏️</button>
+  <button class="wb-tool active" id="wbt-pen"         title="Pen"        onclick="wbSetTool('pen')">🖋️</button>
+  <button class="wb-tool"        id="wbt-marker"      title="Marker"     onclick="wbSetTool('marker')">🖊️</button>
+  <button class="wb-tool"        id="wbt-highlighter" title="Highlighter" onclick="wbSetTool('highlighter')">🖍️</button>
+  <button class="wb-tool"        id="wbt-eraser"      title="Eraser"     onclick="wbSetTool('eraser')">⬜</button>
+  <div class="wb-sep"></div>
+  <!-- Shape tools -->
+  <span class="wb-tool-label">Shape</span>
+  <button class="wb-tool" id="wbt-line"   title="Line"     onclick="wbSetTool('line')">╱</button>
+  <button class="wb-tool" id="wbt-rect"   title="Rectangle" onclick="wbSetTool('rect')">▭</button>
+  <button class="wb-tool" id="wbt-circle" title="Circle"   onclick="wbSetTool('circle')">○</button>
+  <button class="wb-tool" id="wbt-arrow"  title="Arrow"    onclick="wbSetTool('arrow')">↗</button>
+  <button class="wb-tool" id="wbt-text"   title="Text"     onclick="wbSetTool('text')">T</button>
+  <div class="wb-sep"></div>
+  <!-- Colors -->
+  <span class="wb-tool-label">Color</span>
+  <div class="wb-color-row" id="wb-swatches">
+    <div class="wb-swatch active" style="background:#ff6b35" data-color="#ff6b35" onclick="wbSetColor(this)"></div>
+    <div class="wb-swatch" style="background:#00d4ff" data-color="#00d4ff" onclick="wbSetColor(this)"></div>
+    <div class="wb-swatch" style="background:#39ff14" data-color="#39ff14" onclick="wbSetColor(this)"></div>
+    <div class="wb-swatch" style="background:#ff3366" data-color="#ff3366" onclick="wbSetColor(this)"></div>
+    <div class="wb-swatch" style="background:#f0e68c" data-color="#f0e68c" onclick="wbSetColor(this)"></div>
+    <div class="wb-swatch" style="background:#ffffff" data-color="#ffffff" onclick="wbSetColor(this)"></div>
+    <div class="wb-swatch" style="background:#a78bfa" data-color="#a78bfa" onclick="wbSetColor(this)"></div>
+    <input type="color" class="wb-custom-color" id="wb-custom-color" value="#ff6b35" title="Custom color" oninput="wbSetCustomColor(this.value)">
+  </div>
+  <div class="wb-sep"></div>
+  <!-- Size -->
+  <div class="wb-size-wrap">
+    <span class="wb-tool-label">Size</span>
+    <input type="range" class="wb-slider" id="wb-size-slider" min="1" max="40" value="4" oninput="wbSetSize(this.value)">
+    <span class="wb-size-label" id="wb-size-val">4</span>
+  </div>
+  <div class="wb-sep"></div>
+  <!-- Opacity -->
+  <div class="wb-size-wrap">
+    <span class="wb-tool-label">Opacity</span>
+    <input type="range" class="wb-opacity-slider" id="wb-opacity-slider" min="10" max="100" value="100" oninput="wbSetOpacity(this.value)">
+    <span class="wb-size-label" id="wb-opacity-val">100%</span>
+  </div>
+  <div class="wb-sep"></div>
+  <!-- Actions -->
+  <button class="wb-action" onclick="wbUndo()" title="Undo (Ctrl+Z)">↩ Undo</button>
+  <button class="wb-action" onclick="wbRedo()" title="Redo (Ctrl+Y)">↪ Redo</button>
+  <button class="wb-action danger" onclick="wbClear()" title="Clear whiteboard">✕ Clear</button>
+</div>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">▸ Devices</div>
+
+      <!-- ROUTER -->
+      <div class="device-card router" draggable="true" data-type="router">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="20" stroke="#00d4ff" stroke-width="2" fill="rgba(0,212,255,0.08)"/>
+          <circle cx="32" cy="32" r="10" stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.12)"/>
+          <circle cx="32" cy="32" r="3" fill="#00d4ff"/>
+          <line x1="32" y1="12" x2="32" y2="22" stroke="#00d4ff" stroke-width="1.5"/>
+          <line x1="32" y1="42" x2="32" y2="52" stroke="#00d4ff" stroke-width="1.5"/>
+          <line x1="12" y1="32" x2="22" y2="32" stroke="#00d4ff" stroke-width="1.5"/>
+          <line x1="42" y1="32" x2="52" y2="32" stroke="#00d4ff" stroke-width="1.5"/>
+          <circle cx="32" cy="12" r="2.5" fill="#00d4ff"/>
+          <circle cx="32" cy="52" r="2.5" fill="#00d4ff"/>
+          <circle cx="12" cy="32" r="2.5" fill="#00d4ff"/>
+          <circle cx="52" cy="32" r="2.5" fill="#00d4ff"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">Router</div>
+          <div class="device-desc">Layer 3<br>IP routing</div>
+        </div>
+      </div>
+
+      <!-- SWITCH -->
+      <div class="device-card switch" draggable="true" data-type="switch">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="22" width="48" height="20" rx="4" stroke="#39ff14" stroke-width="2" fill="rgba(57,255,20,0.06)"/>
+          <circle cx="17" cy="29" r="2.5" fill="#39ff14"/>
+          <circle cx="25" cy="29" r="2.5" fill="#39ff14"/>
+          <circle cx="33" cy="29" r="2.5" fill="#39ff14"/>
+          <circle cx="41" cy="29" r="2.5" fill="#39ff14"/>
+          <circle cx="49" cy="29" r="2.5" fill="rgba(57,255,20,0.3)"/>
+          <line x1="17" y1="35" x2="49" y2="35" stroke="#39ff14" stroke-width="1" opacity="0.3"/>
+          <line x1="13" y1="22" x2="13" y2="14" stroke="#39ff14" stroke-width="1.5"/>
+          <line x1="24" y1="22" x2="24" y2="14" stroke="#39ff14" stroke-width="1.5"/>
+          <line x1="35" y1="22" x2="35" y2="14" stroke="#39ff14" stroke-width="1.5"/>
+          <line x1="46" y1="22" x2="46" y2="14" stroke="#39ff14" stroke-width="1.5"/>
+          <line x1="13" y1="42" x2="13" y2="50" stroke="#39ff14" stroke-width="1.5"/>
+          <line x1="24" y1="42" x2="24" y2="50" stroke="#39ff14" stroke-width="1.5"/>
+          <line x1="35" y1="42" x2="35" y2="50" stroke="#39ff14" stroke-width="1.5"/>
+          <line x1="46" y1="42" x2="46" y2="50" stroke="#39ff14" stroke-width="1.5"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">Switch</div>
+          <div class="device-desc">Layer 2<br>MAC table</div>
+        </div>
+      </div>
+
+      <!-- HUB -->
+      <div class="device-card hub" draggable="true" data-type="hub">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="12" stroke="#ffaa00" stroke-width="2" fill="rgba(255,170,0,0.08)"/>
+          <circle cx="32" cy="32" r="4" fill="#ffaa00"/>
+          <line x1="32" y1="20" x2="32" y2="10" stroke="#ffaa00" stroke-width="1.5"/>
+          <line x1="32" y1="44" x2="32" y2="54" stroke="#ffaa00" stroke-width="1.5"/>
+          <line x1="20" y1="32" x2="10" y2="32" stroke="#ffaa00" stroke-width="1.5"/>
+          <line x1="44" y1="32" x2="54" y2="32" stroke="#ffaa00" stroke-width="1.5"/>
+          <line x1="23.5" y1="23.5" x2="16" y2="16" stroke="#ffaa00" stroke-width="1.5"/>
+          <line x1="40.5" y1="23.5" x2="48" y2="16" stroke="#ffaa00" stroke-width="1.5"/>
+          <line x1="23.5" y1="40.5" x2="16" y2="48" stroke="#ffaa00" stroke-width="1.5"/>
+          <line x1="40.5" y1="40.5" x2="48" y2="48" stroke="#ffaa00" stroke-width="1.5"/>
+          <circle cx="32" cy="10" r="2" fill="#ffaa00"/>
+          <circle cx="32" cy="54" r="2" fill="#ffaa00"/>
+          <circle cx="10" cy="32" r="2" fill="#ffaa00"/>
+          <circle cx="54" cy="32" r="2" fill="#ffaa00"/>
+          <circle cx="16" cy="16" r="2" fill="#ffaa00"/>
+          <circle cx="48" cy="16" r="2" fill="#ffaa00"/>
+          <circle cx="16" cy="48" r="2" fill="#ffaa00"/>
+          <circle cx="48" cy="48" r="2" fill="#ffaa00"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">Hub</div>
+          <div class="device-desc">Layer 1<br>Broadcast</div>
+        </div>
+      </div>
+
+      <!-- FIREWALL -->
+      <div class="device-card firewall" draggable="true" data-type="firewall">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 8 L52 18 L52 36 Q52 52 32 58 Q12 52 12 36 L12 18 Z" stroke="#ff3366" stroke-width="2" fill="rgba(255,51,102,0.08)"/>
+          <path d="M26 38 Q28 30 32 28 Q30 34 36 32 Q34 40 32 44 Q32 38 26 38Z" fill="#ff3366" opacity="0.9"/>
+          <path d="M30 34 Q31 28 33 26 Q32 31 35 30 Q33 36 32 38 Q32 34 30 34Z" fill="white" opacity="0.4"/>
+          <line x1="22" y1="22" x2="42" y2="22" stroke="#ff3366" stroke-width="1.5" opacity="0.5"/>
+          <line x1="20" y1="28" x2="44" y2="28" stroke="#ff3366" stroke-width="1" opacity="0.3"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">Firewall</div>
+          <div class="device-desc">Layer 3-7<br>Packet filter</div>
+        </div>
+      </div>
+
+      <!-- PC -->
+      <div class="device-card pc" draggable="true" data-type="pc">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="10" width="44" height="32" rx="3" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.08)"/>
+          <rect x="14" y="14" width="36" height="24" rx="1" fill="rgba(167,139,250,0.12)" stroke="#a78bfa" stroke-width="1"/>
+          <line x1="32" y1="42" x2="32" y2="50" stroke="#a78bfa" stroke-width="2"/>
+          <rect x="20" y="50" width="24" height="4" rx="2" stroke="#a78bfa" stroke-width="1.5" fill="rgba(167,139,250,0.1)"/>
+          <circle cx="32" cy="26" r="5" stroke="#a78bfa" stroke-width="1.5" fill="rgba(167,139,250,0.15)"/>
+          <line x1="27" y1="26" x2="37" y2="26" stroke="#a78bfa" stroke-width="1" opacity="0.5"/>
+          <line x1="32" y1="21" x2="32" y2="31" stroke="#a78bfa" stroke-width="1" opacity="0.5"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">PC</div>
+          <div class="device-desc">Workstation<br>End device</div>
+        </div>
+      </div>
+
+      <!-- LAPTOP -->
+      <div class="device-card laptop" draggable="true" data-type="laptop">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="12" y="12" width="40" height="28" rx="3" stroke="#34d399" stroke-width="2" fill="rgba(52,211,153,0.08)"/>
+          <rect x="16" y="16" width="32" height="20" rx="1" fill="rgba(52,211,153,0.12)" stroke="#34d399" stroke-width="1"/>
+          <path d="M6 42 L12 40 L52 40 L58 42 Q56 50 32 50 Q8 50 6 42Z" stroke="#34d399" stroke-width="1.5" fill="rgba(52,211,153,0.08)"/>
+          <rect x="26" y="46" width="12" height="2" rx="1" fill="#34d399" opacity="0.5"/>
+          <circle cx="32" cy="26" r="4" stroke="#34d399" stroke-width="1.5" fill="rgba(52,211,153,0.2)"/>
+          <line x1="28" y1="25" x2="36" y2="25" stroke="#34d399" stroke-width="1.5" opacity="0.6"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">Laptop</div>
+          <div class="device-desc">Mobile client<br>End device</div>
+        </div>
+      </div>
+
+      <!-- SERVER -->
+      <div class="device-card server" draggable="true" data-type="server">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="12" y="8" width="40" height="12" rx="2" stroke="#fb923c" stroke-width="2" fill="rgba(251,146,60,0.08)"/>
+          <circle cx="46" cy="14" r="2.5" fill="#fb923c"/>
+          <circle cx="39" cy="14" r="2.5" fill="rgba(251,146,60,0.4)"/>
+          <rect x="12" y="26" width="40" height="12" rx="2" stroke="#fb923c" stroke-width="2" fill="rgba(251,146,60,0.08)"/>
+          <circle cx="46" cy="32" r="2.5" fill="#fb923c"/>
+          <circle cx="39" cy="32" r="2.5" fill="rgba(251,146,60,0.4)"/>
+          <rect x="12" y="44" width="40" height="12" rx="2" stroke="#fb923c" stroke-width="2" fill="rgba(251,146,60,0.08)"/>
+          <circle cx="46" cy="50" r="2.5" fill="rgba(251,146,60,0.3)"/>
+          <circle cx="39" cy="50" r="2.5" fill="#fb923c"/>
+          <rect x="16" y="11" width="16" height="6" rx="1" fill="rgba(251,146,60,0.15)" stroke="#fb923c" stroke-width="1"/>
+          <rect x="16" y="29" width="16" height="6" rx="1" fill="rgba(251,146,60,0.15)" stroke="#fb923c" stroke-width="1"/>
+          <rect x="16" y="47" width="16" height="6" rx="1" fill="rgba(251,146,60,0.15)" stroke="#fb923c" stroke-width="1"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">Server</div>
+          <div class="device-desc">Rack unit<br>Service host</div>
+        </div>
+      </div>
+
+      <!-- CLOUD / INTERNET -->
+      <div class="device-card cloud" draggable="true" data-type="cloud">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M49 38 Q56 37 56 30 Q56 23 49 22 Q48 14 40 13 Q34 8 27 13 Q20 14 18 21 Q11 22 11 30 Q11 37 18 38 Z" stroke="#67e8f9" stroke-width="2" fill="rgba(103,232,249,0.08)"/>
+          <line x1="18" y1="30" x2="49" y2="30" stroke="#67e8f9" stroke-width="1" opacity="0.45"/>
+          <path d="M27 13 Q24 22 24 30 Q24 38 27 38" stroke="#67e8f9" stroke-width="1" opacity="0.45"/>
+          <path d="M38 13 Q41 22 41 30 Q41 38 38 38" stroke="#67e8f9" stroke-width="1" opacity="0.45"/>
+          <line x1="22" y1="38" x2="18" y2="48" stroke="#67e8f9" stroke-width="1.5"/>
+          <line x1="32" y1="38" x2="32" y2="52" stroke="#67e8f9" stroke-width="1.5"/>
+          <line x1="43" y1="38" x2="47" y2="48" stroke="#67e8f9" stroke-width="1.5"/>
+          <circle cx="18" cy="49" r="2.5" fill="#67e8f9"/>
+          <circle cx="32" cy="53" r="2.5" fill="#67e8f9"/>
+          <circle cx="47" cy="49" r="2.5" fill="#67e8f9"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">Cloud</div>
+          <div class="device-desc">Internet<br>WAN gateway</div>
+        </div>
+      </div>
+
+      <!-- WIRELESS ROUTER -->
+      <div class="device-card wrouter" draggable="true" data-type="wrouter">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="36" width="48" height="14" rx="3" stroke="#f472b6" stroke-width="2" fill="rgba(244,114,182,0.08)"/>
+          <circle cx="16" cy="43" r="3" fill="#f472b6"/>
+          <circle cx="24" cy="43" r="3" fill="rgba(244,114,182,0.4)"/>
+          <circle cx="32" cy="43" r="3" fill="rgba(244,114,182,0.25)"/>
+          <line x1="20" y1="36" x2="20" y2="24" stroke="#f472b6" stroke-width="2"/>
+          <line x1="44" y1="36" x2="44" y2="24" stroke="#f472b6" stroke-width="2"/>
+          <path d="M26 30 Q32 24 38 30" stroke="#f472b6" stroke-width="1.8" fill="none" opacity="0.95"/>
+          <path d="M21 26 Q32 16 43 26" stroke="#f472b6" stroke-width="1.4" fill="none" opacity="0.6"/>
+          <path d="M16 22 Q32 8 48 22" stroke="#f472b6" stroke-width="1.1" fill="none" opacity="0.35"/>
+          <circle cx="32" cy="32" r="2.5" fill="#f472b6"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">Wireless Router</div>
+          <div class="device-desc">Wi-Fi + wired<br>Layer 3</div>
+        </div>
+      </div>
+
+      <!-- WLC -->
+      <div class="device-card wlc" draggable="true" data-type="wlc">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="20" width="48" height="24" rx="3" stroke="#818cf8" stroke-width="2" fill="rgba(129,140,248,0.08)"/>
+          <rect x="12" y="24" width="24" height="16" rx="1" stroke="#818cf8" stroke-width="1" fill="rgba(129,140,248,0.12)"/>
+          <line x1="15" y1="28" x2="33" y2="28" stroke="#818cf8" stroke-width="1.5" opacity="0.65"/>
+          <line x1="15" y1="32" x2="28" y2="32" stroke="#818cf8" stroke-width="1" opacity="0.45"/>
+          <line x1="15" y1="36" x2="30" y2="36" stroke="#818cf8" stroke-width="1" opacity="0.45"/>
+          <circle cx="44" cy="28" r="3" fill="#818cf8"/>
+          <circle cx="52" cy="28" r="3" fill="rgba(129,140,248,0.4)"/>
+          <rect x="40" y="33" width="16" height="5" rx="1" fill="rgba(129,140,248,0.2)" stroke="#818cf8" stroke-width="1"/>
+          <path d="M26 20 Q32 13 38 20" stroke="#818cf8" stroke-width="1.5" fill="none" opacity="0.75"/>
+          <path d="M22 20 Q32 9 42 20" stroke="#818cf8" stroke-width="1.1" fill="none" opacity="0.45"/>
+          <circle cx="32" cy="12" r="2.5" fill="#818cf8" opacity="0.8"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">WLC</div>
+          <div class="device-desc">WLAN Controller<br>Centralized AP mgmt</div>
+        </div>
+      </div>
+
+      <!-- ACCESS POINT -->
+      <div class="device-card ap" draggable="true" data-type="ap">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="32" cy="44" rx="22" ry="6" stroke="#2dd4bf" stroke-width="2" fill="rgba(45,212,191,0.08)"/>
+          <circle cx="32" cy="44" r="3" fill="#2dd4bf"/>
+          <path d="M22 38 Q32 30 42 38" stroke="#2dd4bf" stroke-width="1.8" fill="none" opacity="0.95"/>
+          <path d="M16 32 Q32 20 48 32" stroke="#2dd4bf" stroke-width="1.4" fill="none" opacity="0.65"/>
+          <path d="M10 26 Q32 10 54 26" stroke="#2dd4bf" stroke-width="1.1" fill="none" opacity="0.35"/>
+          <line x1="32" y1="44" x2="32" y2="54" stroke="#2dd4bf" stroke-width="2"/>
+          <rect x="26" y="54" width="12" height="3" rx="1.5" stroke="#2dd4bf" stroke-width="1.5" fill="rgba(45,212,191,0.1)"/>
+        </svg>
+        <div class="device-info">
+          <div class="device-name">Access Point</div>
+          <div class="device-desc">802.11 Wi-Fi<br>Wireless AP</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOLS -->
+    <div class="sidebar-section">
+      <div class="sidebar-title">▸ Tools</div>
+      <button class="tool-btn active" id="btn-select" onclick="setMode('select')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4 0l16 12-7 2-4 9z"/></svg>
+        Select
+      </button>
+      <button class="tool-btn" id="btn-connect" onclick="setMode('connect')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/></svg>
+        Connect
+      </button>
+      <button class="tool-btn" id="btn-delete" onclick="setMode('delete')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        Delete
+      </button>
+      <button class="tool-btn" id="btn-label" onclick="setMode('label')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Label
+      </button>
+      <button class="tool-btn" id="btn-notepad" onclick="setMode('notepad')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Notepad
+      </button>
+    </div>
+
+    <!-- INFO -->
+    <div class="sidebar-section" style="flex:1">
+      <div class="sidebar-title">▸ Selection</div>
+      <div class="info-panel" id="info-panel">
+        <span style="color:var(--text-dim);font-size:0.65rem">No device selected.<br><br>Click a device or connection link to inspect properties.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap" id="canvas-wrap"
+    ondragover="event.preventDefault()"
+    ondrop="onDrop(event)">
+    <div class="canvas-grid"></div>
+
+    <svg id="svg-layer">
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+          <path d="M0,0 L0,8 L8,4 z" fill="rgba(0,212,255,0.7)"/>
+        </marker>
+      </defs>
+    </svg>
+
+    <div id="canvas">
+      <div class="canvas-hint" id="canvas-hint">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="28" stroke="#00d4ff" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <text x="32" y="36" text-anchor="middle" fill="#00d4ff" font-size="20">+</text>
+        </svg>
+        <p>Drag devices from the sidebar<br>to start building your network</p>
+      </div>
+    </div>
+
+    <div class="status-bar" id="status-bar">◈ Ready — drag devices to canvas</div>
+
+    <!-- ── WHITEBOARD OVERLAY ── -->
+    <canvas id="wb-canvas"></canvas>
+    <div id="wb-overlay"></div>
+    <textarea id="wb-text-input" rows="1" spellcheck="false"></textarea>
+    <div id="wb-hint">✏ WHITEBOARD ACTIVE — click ✏ Whiteboard to exit</div>
+
+    <!-- Device info popup -->
+    <div class="device-popup" id="device-popup">
+      <div class="popup-header">
+        <span class="popup-title" id="popup-title">Router-01</span>
+        <button class="popup-close" onclick="closePopup()">✕</button>
+      </div>
+      <div class="popup-rows" id="popup-rows"></div>
+      <div class="popup-actions">
+        <button class="popup-btn send" onclick="sendPacketFromSelected()">▶ Send Packet</button>
+        <button class="popup-btn" onclick="openCLI(selectedDevice)" style="border-color:rgba(57,255,20,0.4);color:#39ff14;">⌨ Configure</button>
+        <button class="popup-btn del-btn" onclick="deleteSelectedDevice()">⊗ Remove</button>
+      </div>
+    </div>
+
+    <!-- Context menu -->
+    <div class="ctx-menu" id="ctx-menu">
+      <div class="ctx-item" onclick="ctxSendPacket()">▶ Send Packet</div>
+      <div class="ctx-item" onclick="ctxConnect()">⊕ Connect Mode</div>
+      <div class="ctx-item" onclick="ctxConfigure()">⌨ Configure</div>
+      <div class="ctx-sep"></div>
+      <div class="ctx-item" onclick="ctxRename()">✏ Rename</div>
+      <div class="ctx-item danger" onclick="ctxDelete()">⊗ Delete Device</div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY LOG -->
+  <div class="activity-log">
+    <div class="log-header">
+      <span>Activity Log</span>
+      <div class="log-dot"></div>
+    </div>
+    <div class="log-entries" id="log-entries"></div>
+  </div>
+
+</div>
+
+<!-- CLI MODAL OVERLAY -->
+<div class="cli-overlay" id="cli-overlay" onclick="cliOverlayClick(event)">
+  <div class="cli-modal" id="cli-modal">
+    <div class="cli-titlebar">
+      <div class="cli-titlebar-left">
+        <div class="cli-dots">
+          <div class="cli-dot red"></div>
+          <div class="cli-dot yel"></div>
+          <div class="cli-dot grn"></div>
+        </div>
+        <span class="cli-device-name" id="cli-device-name">Router-01 — IOS CLI</span>
+      </div>
+      <button class="cli-close-btn" onclick="closeCLI()">✕</button>
+    </div>
+    <div class="cli-output" id="cli-output"></div>
+    <div class="cli-input-row">
+      <span class="cli-prompt-label" id="cli-prompt-label">Router&gt;</span>
+      <input class="cli-input" id="cli-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="">
+    </div>
+  </div>
+</div>
+
+<!-- Topology export format menu (reuses ctx-menu styling) -->
+<div class="ctx-menu" id="export-menu" style="position:fixed;">
+  <div class="ctx-item" id="export-menu-title" style="cursor:default;color:var(--text-dim);font-size:0.65rem;letter-spacing:1px;text-transform:uppercase;pointer-events:none;"></div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" id="export-menu-png">⬇ Save as PNG</div>
+  <div class="ctx-item" id="export-menu-jpg">⬇ Save as JPG</div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let mode = 'select';
+let devices = [];
+let connections = [];
+let deviceCounter = {};
+let selectedDevice = null;
+let selectedConnection = null;
+let selectedLabel = null;
+let selectedNotepad = null;
+let connectingFrom = null;
+let draggingNode = null;
+let dragOffset = { x: 0, y: 0 };
+let ctxTarget = null;
+let nodeIdSeq = 0;
+
+let labelsList = [];
+let labelIdSeq = 0;
+let notepadsList = [];
+let notepadIdSeq = 0;
+
+// ── DEVICE METADATA ────────────────────────────────────────────────────────
+const DEVICE_DATA = {
+  router: {
+    color: '#00d4ff',
+    layer: 'Layer 3 — Network',
+    role: 'Routes packets between networks',
+    props: {
+      'Protocol': 'OSPF / BGP / RIP',
+      'IP Addr': () => `192.168.${rnd(0,10)}.1`,
+      'Ports': '4 × GigEth',
+      'Table': 'Routing Table',
+      'Speed': '1 Gbps',
+    },
+    sendDesc: (name, to) => `${name} looks up destination in routing table → forwards to ${to}`,
+    broadcastAll: false,
+  },
+  switch: {
+    color: '#39ff14',
+    layer: 'Layer 2 — Data Link',
+    role: 'Forwards frames using MAC table',
+    props: {
+      'Protocol': 'STP / VLAN',
+      'MAC Table': () => `${rnd(2,12)} entries`,
+      'Ports': '24 × FastEth',
+      'VLAN': 'VLAN 1 (default)',
+      'Speed': '100 Mbps',
+    },
+    sendDesc: (name, to) => `${name} checks MAC table → forwards unicast frame to ${to}`,
+    broadcastAll: false,
+  },
+  hub: {
+    color: '#ffaa00',
+    layer: 'Layer 1 — Physical',
+    role: 'Broadcasts signal to all ports',
+    props: {
+      'Protocol': 'CSMA/CD',
+      'Ports': '8 × 10BaseT',
+      'Collision': 'Yes (shared medium)',
+      'Speed': '10 Mbps',
+      'Duplex': 'Half-duplex',
+    },
+    sendDesc: (name, _) => `${name} BROADCASTS to ALL connected devices (collision domain!)`,
+    broadcastAll: true,
+  },
+  firewall: {
+    color: '#ff3366',
+    layer: 'Layer 3-7 — Multi-layer',
+    role: 'Inspects and filters packets',
+    props: {
+      'Protocol': 'Stateful Inspection',
+      'Rules': () => `${rnd(5,50)} ACL rules`,
+      'Mode': 'Stateful Firewall',
+      'Logging': 'Enabled',
+      'Speed': '500 Mbps',
+    },
+    sendDesc: (name, to) => `${name} inspects packet headers → ACL check → ALLOW → forwards to ${to}`,
+    broadcastAll: false,
+  },
+  pc: {
+    color: '#a78bfa',
+    layer: 'Layer 7 — Application',
+    role: 'Desktop workstation / end host',
+    props: {
+      'OS': 'Windows / Linux',
+      'IP Addr': () => `192.168.${rnd(0,10)}.${rnd(10,200)}`,
+      'MAC': () => `AA:BB:CC:${rnd(10,99)}:${rnd(10,99)}:${rnd(10,99)}`,
+      'NIC': '1 × GigEth',
+      'Speed': '1 Gbps',
+    },
+    sendDesc: (name, to) => `${name} generates user traffic → sends data packet to ${to}`,
+    broadcastAll: false,
+  },
+  laptop: {
+    color: '#34d399',
+    layer: 'Layer 7 — Application',
+    role: 'Mobile client / wireless endpoint',
+    props: {
+      'OS': 'Windows / macOS',
+      'IP Addr': () => `192.168.${rnd(0,10)}.${rnd(10,200)}`,
+      'MAC': () => `CC:DD:EE:${rnd(10,99)}:${rnd(10,99)}:${rnd(10,99)}`,
+      'NIC': 'Wi-Fi 6 / GigEth',
+      'Speed': '600 Mbps',
+    },
+    sendDesc: (name, to) => `${name} transmits wireless frame → sends data packet to ${to}`,
+    broadcastAll: false,
+  },
+  server: {
+    color: '#fb923c',
+    layer: 'Layer 7 — Application',
+    role: 'Service host / rack-mounted unit',
+    props: {
+      'OS': 'Linux Server',
+      'IP Addr': () => `10.0.${rnd(0,5)}.${rnd(1,50)}`,
+      'Services': () => `${['HTTP','DNS','DHCP','FTP','SSH'][rnd(0,4)]}`,
+      'NICs': '2 × 10GigEth',
+      'Uptime': () => `${rnd(1,999)} days`,
+    },
+    sendDesc: (name, to) => `${name} responds to request → sends data packet to ${to}`,
+    broadcastAll: false,
+  },
+  cloud: {
+    color: '#67e8f9',
+    layer: 'WAN — Internet',
+    role: 'Internet / external WAN cloud',
+    props: {
+      'Type': 'Public Internet',
+      'Protocol': 'TCP/IP / BGP',
+      'ASN': () => `AS${rnd(1000,65000)}`,
+      'Latency': () => `${rnd(5,120)} ms`,
+      'Bandwidth': 'Unlimited (WAN)',
+    },
+    sendDesc: (name, to) => `${name} routes traffic across the Internet → delivers to ${to}`,
+    broadcastAll: false,
+  },
+  wrouter: {
+    color: '#f472b6',
+    layer: 'Layer 3 — Network + Wi-Fi',
+    role: 'Wireless router — wired & wireless gateway',
+    props: {
+      'Protocol': '802.11ac/ax + NAT',
+      'IP Addr': () => `192.168.${rnd(0,5)}.1`,
+      'SSID': () => `NET-${rnd(100,999)}`,
+      'Band': '2.4 GHz / 5 GHz',
+      'Speed': '1.2 Gbps',
+    },
+    sendDesc: (name, to) => `${name} routes packet (wired/wireless) → forwards to ${to}`,
+    broadcastAll: false,
+    wireless: true,
+  },
+  wlc: {
+    color: '#818cf8',
+    layer: 'Layer 2/3 — WLAN Mgmt',
+    role: 'Centralised controller for wireless APs',
+    props: {
+      'Protocol': 'CAPWAP / LWAPP',
+      'Managed APs': () => `${rnd(2,64)} APs`,
+      'IP Addr': () => `10.0.${rnd(0,5)}.${rnd(1,30)}`,
+      'VLAN': `MGMT VLAN ${rnd(10,50)}`,
+      'Mode': 'Centralised',
+    },
+    sendDesc: (name, to) => `${name} pushes control plane config → management link to ${to}`,
+    broadcastAll: false,
+    wireless: false,
+  },
+  ap: {
+    color: '#2dd4bf',
+    layer: 'Layer 2 — Data Link / Wi-Fi',
+    role: '802.11 Access Point — wireless to wired bridge',
+    props: {
+      'Protocol': '802.11ac/ax',
+      'SSID': () => `AP-${rnd(100,999)}`,
+      'Channel': () => `Ch ${[1,6,11,36,40,44,48][rnd(0,6)]}`,
+      'Clients': () => `${rnd(1,30)} associated`,
+      'Speed': '600 Mbps',
+    },
+    sendDesc: (name, to) => `${name} bridges wireless frame → forwards to ${to}`,
+    broadcastAll: false,
+    wireless: true,
+  }
+};
+
+function rnd(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+// ── SVG ICONS (same as sidebar) ────────────────────────────────────────────
+function getDeviceSVG(type) {
+  const svgs = {
+    router: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="20" stroke="#00d4ff" stroke-width="2" fill="rgba(0,212,255,0.1)"/>
+      <circle cx="32" cy="32" r="10" stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.15)"/>
+      <circle cx="32" cy="32" r="3" fill="#00d4ff"/>
+      <line x1="32" y1="12" x2="32" y2="22" stroke="#00d4ff" stroke-width="2"/>
+      <line x1="32" y1="42" x2="32" y2="52" stroke="#00d4ff" stroke-width="2"/>
+      <line x1="12" y1="32" x2="22" y2="32" stroke="#00d4ff" stroke-width="2"/>
+      <line x1="42" y1="32" x2="52" y2="32" stroke="#00d4ff" stroke-width="2"/>
+      <circle cx="32" cy="12" r="3" fill="#00d4ff"/>
+      <circle cx="32" cy="52" r="3" fill="#00d4ff"/>
+      <circle cx="12" cy="32" r="3" fill="#00d4ff"/>
+      <circle cx="52" cy="32" r="3" fill="#00d4ff"/>
+    </svg>`,
+    switch: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="22" width="48" height="20" rx="4" stroke="#39ff14" stroke-width="2" fill="rgba(57,255,20,0.08)"/>
+      <circle cx="17" cy="29" r="3" fill="#39ff14"/>
+      <circle cx="25" cy="29" r="3" fill="#39ff14"/>
+      <circle cx="33" cy="29" r="3" fill="#39ff14"/>
+      <circle cx="41" cy="29" r="3" fill="rgba(57,255,20,0.4)"/>
+      <circle cx="49" cy="29" r="3" fill="rgba(57,255,20,0.2)"/>
+      <line x1="13" y1="22" x2="13" y2="13" stroke="#39ff14" stroke-width="2"/>
+      <line x1="24" y1="22" x2="24" y2="13" stroke="#39ff14" stroke-width="2"/>
+      <line x1="35" y1="22" x2="35" y2="13" stroke="#39ff14" stroke-width="2"/>
+      <line x1="46" y1="22" x2="46" y2="13" stroke="#39ff14" stroke-width="2"/>
+      <line x1="13" y1="42" x2="13" y2="51" stroke="#39ff14" stroke-width="2"/>
+      <line x1="24" y1="42" x2="24" y2="51" stroke="#39ff14" stroke-width="2"/>
+      <line x1="35" y1="42" x2="35" y2="51" stroke="#39ff14" stroke-width="2"/>
+      <line x1="46" y1="42" x2="46" y2="51" stroke="#39ff14" stroke-width="2"/>
+    </svg>`,
+    hub: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="12" stroke="#ffaa00" stroke-width="2" fill="rgba(255,170,0,0.1)"/>
+      <circle cx="32" cy="32" r="5" fill="#ffaa00"/>
+      <line x1="32" y1="20" x2="32" y2="10" stroke="#ffaa00" stroke-width="2"/>
+      <line x1="32" y1="44" x2="32" y2="54" stroke="#ffaa00" stroke-width="2"/>
+      <line x1="20" y1="32" x2="10" y2="32" stroke="#ffaa00" stroke-width="2"/>
+      <line x1="44" y1="32" x2="54" y2="32" stroke="#ffaa00" stroke-width="2"/>
+      <line x1="23.5" y1="23.5" x2="16" y2="16" stroke="#ffaa00" stroke-width="2"/>
+      <line x1="40.5" y1="23.5" x2="48" y2="16" stroke="#ffaa00" stroke-width="2"/>
+      <line x1="23.5" y1="40.5" x2="16" y2="48" stroke="#ffaa00" stroke-width="2"/>
+      <line x1="40.5" y1="40.5" x2="48" y2="48" stroke="#ffaa00" stroke-width="2"/>
+      <circle cx="32" cy="10" r="2.5" fill="#ffaa00"/>
+      <circle cx="32" cy="54" r="2.5" fill="#ffaa00"/>
+      <circle cx="10" cy="32" r="2.5" fill="#ffaa00"/>
+      <circle cx="54" cy="32" r="2.5" fill="#ffaa00"/>
+      <circle cx="16" cy="16" r="2.5" fill="#ffaa00"/>
+      <circle cx="48" cy="16" r="2.5" fill="#ffaa00"/>
+      <circle cx="16" cy="48" r="2.5" fill="#ffaa00"/>
+      <circle cx="48" cy="48" r="2.5" fill="#ffaa00"/>
+    </svg>`,
+    firewall: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M32 8 L52 18 L52 36 Q52 52 32 58 Q12 52 12 36 L12 18 Z" stroke="#ff3366" stroke-width="2" fill="rgba(255,51,102,0.1)"/>
+      <path d="M26 38 Q28 30 32 28 Q30 34 36 32 Q34 40 32 44 Q32 38 26 38Z" fill="#ff3366"/>
+      <path d="M30 34 Q31 28 33 26 Q32 31 35 30 Q33 36 32 38 Q32 34 30 34Z" fill="white" opacity="0.4"/>
+      <line x1="22" y1="22" x2="42" y2="22" stroke="#ff3366" stroke-width="1.5" opacity="0.6"/>
+      <line x1="20" y1="28" x2="44" y2="28" stroke="#ff3366" stroke-width="1" opacity="0.4"/>
+    </svg>`,
+    pc: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="10" width="44" height="32" rx="3" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.1)"/>
+      <rect x="14" y="14" width="36" height="24" rx="1" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1"/>
+      <line x1="32" y1="42" x2="32" y2="50" stroke="#a78bfa" stroke-width="2"/>
+      <rect x="20" y="50" width="24" height="4" rx="2" stroke="#a78bfa" stroke-width="1.5" fill="rgba(167,139,250,0.1)"/>
+      <circle cx="32" cy="26" r="5" stroke="#a78bfa" stroke-width="1.5" fill="rgba(167,139,250,0.2)"/>
+      <line x1="27" y1="26" x2="37" y2="26" stroke="#a78bfa" stroke-width="1.5" opacity="0.6"/>
+      <line x1="32" y1="21" x2="32" y2="31" stroke="#a78bfa" stroke-width="1.5" opacity="0.6"/>
+    </svg>`,
+    laptop: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="12" y="11" width="40" height="28" rx="3" stroke="#34d399" stroke-width="2" fill="rgba(52,211,153,0.1)"/>
+      <rect x="16" y="15" width="32" height="20" rx="1" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="1"/>
+      <path d="M6 41 L12 39 L52 39 L58 41 Q56 50 32 50 Q8 50 6 41Z" stroke="#34d399" stroke-width="1.5" fill="rgba(52,211,153,0.1)"/>
+      <rect x="26" y="45" width="12" height="2" rx="1" fill="#34d399" opacity="0.6"/>
+      <circle cx="32" cy="25" r="4" stroke="#34d399" stroke-width="1.5" fill="rgba(52,211,153,0.2)"/>
+      <line x1="28" y1="25" x2="36" y2="25" stroke="#34d399" stroke-width="1.5" opacity="0.6"/>
+    </svg>`,
+    server: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="7" width="44" height="14" rx="2" stroke="#fb923c" stroke-width="2" fill="rgba(251,146,60,0.1)"/>
+      <circle cx="47" cy="14" r="3" fill="#fb923c"/>
+      <circle cx="39" cy="14" r="3" fill="rgba(251,146,60,0.4)"/>
+      <rect x="14" y="10" width="18" height="8" rx="1" fill="rgba(251,146,60,0.15)" stroke="#fb923c" stroke-width="1"/>
+      <rect x="10" y="25" width="44" height="14" rx="2" stroke="#fb923c" stroke-width="2" fill="rgba(251,146,60,0.1)"/>
+      <circle cx="47" cy="32" r="3" fill="#fb923c"/>
+      <circle cx="39" cy="32" r="3" fill="rgba(251,146,60,0.4)"/>
+      <rect x="14" y="28" width="18" height="8" rx="1" fill="rgba(251,146,60,0.15)" stroke="#fb923c" stroke-width="1"/>
+      <rect x="10" y="43" width="44" height="14" rx="2" stroke="#fb923c" stroke-width="2" fill="rgba(251,146,60,0.1)"/>
+      <circle cx="47" cy="50" r="3" fill="rgba(251,146,60,0.35)"/>
+      <circle cx="39" cy="50" r="3" fill="#fb923c"/>
+      <rect x="14" y="46" width="18" height="8" rx="1" fill="rgba(251,146,60,0.15)" stroke="#fb923c" stroke-width="1"/>
+    </svg>`,
+    cloud: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M49 38 Q56 37 56 30 Q56 23 49 22 Q48 14 40 13 Q34 8 27 13 Q20 14 18 21 Q11 22 11 30 Q11 37 18 38 Z" stroke="#67e8f9" stroke-width="2" fill="rgba(103,232,249,0.1)"/>
+      <line x1="18" y1="30" x2="49" y2="30" stroke="#67e8f9" stroke-width="1" opacity="0.45"/>
+      <path d="M27 13 Q24 22 24 30 Q24 38 27 38" stroke="#67e8f9" stroke-width="1" opacity="0.45"/>
+      <path d="M38 13 Q41 22 41 30 Q41 38 38 38" stroke="#67e8f9" stroke-width="1" opacity="0.45"/>
+      <line x1="22" y1="38" x2="18" y2="48" stroke="#67e8f9" stroke-width="1.5"/>
+      <line x1="32" y1="38" x2="32" y2="52" stroke="#67e8f9" stroke-width="1.5"/>
+      <line x1="43" y1="38" x2="47" y2="48" stroke="#67e8f9" stroke-width="1.5"/>
+      <circle cx="18" cy="49" r="2.5" fill="#67e8f9"/>
+      <circle cx="32" cy="53" r="2.5" fill="#67e8f9"/>
+      <circle cx="47" cy="49" r="2.5" fill="#67e8f9"/>
+    </svg>`,
+    wrouter: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="36" width="48" height="14" rx="3" stroke="#f472b6" stroke-width="2" fill="rgba(244,114,182,0.1)"/>
+      <circle cx="16" cy="43" r="3" fill="#f472b6"/>
+      <circle cx="24" cy="43" r="3" fill="rgba(244,114,182,0.4)"/>
+      <circle cx="32" cy="43" r="3" fill="rgba(244,114,182,0.25)"/>
+      <line x1="20" y1="36" x2="20" y2="24" stroke="#f472b6" stroke-width="2"/>
+      <line x1="44" y1="36" x2="44" y2="24" stroke="#f472b6" stroke-width="2"/>
+      <path d="M26 30 Q32 24 38 30" stroke="#f472b6" stroke-width="1.8" fill="none" opacity="0.95"/>
+      <path d="M21 26 Q32 16 43 26" stroke="#f472b6" stroke-width="1.4" fill="none" opacity="0.6"/>
+      <path d="M16 22 Q32 8 48 22" stroke="#f472b6" stroke-width="1.1" fill="none" opacity="0.35"/>
+      <circle cx="32" cy="32" r="2.5" fill="#f472b6"/>
+    </svg>`,
+    wlc: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="20" width="48" height="24" rx="3" stroke="#818cf8" stroke-width="2" fill="rgba(129,140,248,0.1)"/>
+      <rect x="12" y="24" width="24" height="16" rx="1" stroke="#818cf8" stroke-width="1" fill="rgba(129,140,248,0.15)"/>
+      <line x1="15" y1="28" x2="33" y2="28" stroke="#818cf8" stroke-width="1.5" opacity="0.65"/>
+      <line x1="15" y1="32" x2="28" y2="32" stroke="#818cf8" stroke-width="1" opacity="0.45"/>
+      <line x1="15" y1="36" x2="30" y2="36" stroke="#818cf8" stroke-width="1" opacity="0.45"/>
+      <circle cx="44" cy="28" r="3" fill="#818cf8"/>
+      <circle cx="52" cy="28" r="3" fill="rgba(129,140,248,0.4)"/>
+      <rect x="40" y="33" width="16" height="5" rx="1" fill="rgba(129,140,248,0.2)" stroke="#818cf8" stroke-width="1"/>
+      <path d="M26 20 Q32 13 38 20" stroke="#818cf8" stroke-width="1.5" fill="none" opacity="0.75"/>
+      <path d="M22 20 Q32 9 42 20" stroke="#818cf8" stroke-width="1.1" fill="none" opacity="0.45"/>
+      <circle cx="32" cy="12" r="2.5" fill="#818cf8" opacity="0.8"/>
+    </svg>`,
+    ap: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="32" cy="44" rx="22" ry="6" stroke="#2dd4bf" stroke-width="2" fill="rgba(45,212,191,0.1)"/>
+      <circle cx="32" cy="44" r="3.5" fill="#2dd4bf"/>
+      <path d="M22 38 Q32 30 42 38" stroke="#2dd4bf" stroke-width="2" fill="none" opacity="0.95"/>
+      <path d="M16 32 Q32 20 48 32" stroke="#2dd4bf" stroke-width="1.5" fill="none" opacity="0.65"/>
+      <path d="M10 26 Q32 10 54 26" stroke="#2dd4bf" stroke-width="1.1" fill="none" opacity="0.35"/>
+      <line x1="32" y1="44" x2="32" y2="54" stroke="#2dd4bf" stroke-width="2"/>
+      <rect x="26" y="54" width="12" height="3" rx="1.5" stroke="#2dd4bf" stroke-width="1.5" fill="rgba(45,212,191,0.1)"/>
+    </svg>`
+  };
+  return svgs[type] || '';
+}
+
+// ── MODE MANAGEMENT ─────────────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  connectingFrom = null;
+  removeConnectingHighlight();
+
+  document.getElementById('btn-select').classList.toggle('active', m === 'select');
+  document.getElementById('btn-connect').classList.toggle('active', m === 'connect');
+  document.getElementById('btn-delete').classList.toggle('active-del', m === 'delete');
+  document.getElementById('btn-delete').classList.toggle('active', false);
+  document.getElementById('btn-label').classList.toggle('active', m === 'label');
+  document.getElementById('btn-notepad').classList.toggle('active', m === 'notepad');
+
+  const ind = document.getElementById('mode-indicator');
+  ind.className = 'mode-indicator ' + m;
+  const labels = {
+    select: '◈ SELECT',
+    connect: '⊕ CONNECT',
+    delete: '⊗ DELETE',
+    label: '✎ LABEL',
+    notepad: '📝 NOTEPAD'
+  };
+  ind.textContent = labels[m];
+
+  const wrap = document.getElementById('canvas-wrap');
+  wrap.classList.toggle('connect-mode', m === 'connect');
+  wrap.classList.toggle('label-mode', m === 'label');
+  wrap.classList.toggle('notepad-mode', m === 'notepad');
+
+  const msgs = {
+    select: '◈ Select mode — click devices or cable links to inspect',
+    connect: '⊕ Connect mode — click source then destination device',
+    delete: '⊗ Delete mode — click device, cable, label, or notepad to remove',
+    label: '✎ Label mode — click empty canvas to place an editable label',
+    notepad: '📝 Notepad mode — click empty canvas to place a draggable notepad'
+  };
+  setStatus(msgs[m] || '◈ Ready');
+}
+
+// ── DRAG & DROP FROM SIDEBAR ────────────────────────────────────────────────
+let dragType = null;
+
+document.querySelectorAll('.device-card').forEach(card => {
+  card.addEventListener('dragstart', e => {
+    dragType = card.dataset.type;
+    e.dataTransfer.effectAllowed = 'copy';
+  });
+});
+
+function onDrop(e) {
+  if (!dragType) return;
+  const rect = document.getElementById('canvas-wrap').getBoundingClientRect();
+  const x = e.clientX - rect.left - 32;
+  const y = e.clientY - rect.top - 32;
+  spawnDevice(dragType, x, y);
+  dragType = null;
+}
+
+// ── SPAWN DEVICE ────────────────────────────────────────────────────────────
+function spawnDevice(type, x, y) {
+  if (!deviceCounter[type]) deviceCounter[type] = 0;
+  deviceCounter[type]++;
+  const id = `device-${++nodeIdSeq}`;
+  const name = type.charAt(0).toUpperCase() + type.slice(1) + '-' + String(deviceCounter[type]).padStart(2, '0');
+
+  const data = DEVICE_DATA[type];
+  const resolvedProps = {};
+  for (const [k, v] of Object.entries(data.props)) {
+    resolvedProps[k] = typeof v === 'function' ? v() : v;
+  }
+
+  const device = { id, type, name, x, y, props: resolvedProps };
+  devices.push(device);
+
+  const el = document.createElement('div');
+  el.className = `device-node ${type}`;
+  el.id = id;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.innerHTML = `
+    <div class="node-body">
+      <div class="port-ring"></div>
+      ${getDeviceSVG(type)}
+    </div>
+    <div class="node-label">${name}</div>
+  `;
+
+  el.addEventListener('mousedown', e => onNodeMouseDown(e, device));
+  el.addEventListener('click', e => onNodeClick(e, device));
+  el.addEventListener('contextmenu', e => onNodeContextMenu(e, device));
+
+  document.getElementById('canvas').appendChild(el);
+  document.getElementById('canvas-hint').style.display = 'none';
+
+  log(`${name} added to canvas`, 'success');
+  setStatus(`${name} placed on canvas`);
+
+  // Entrance animation
+  el.style.transform = 'scale(0)';
+  el.style.transition = 'transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)';
+  setTimeout(() => { el.style.transform = ''; }, 10);
+
+  return device;
+}
+
+// ── NODE INTERACTION ─────────────────────────────────────────────────────────
+function onNodeMouseDown(e, device) {
+  if (mode === 'delete' || mode === 'connect' || mode === 'label' || mode === 'notepad') return;
+  if (e.button !== 0) return;
+  e.stopPropagation();
+
+  const el = document.getElementById(device.id);
+  const rect = el.getBoundingClientRect();
+  const wrapRect = document.getElementById('canvas-wrap').getBoundingClientRect();
+  dragOffset.x = e.clientX - rect.left;
+  dragOffset.y = e.clientY - rect.top;
+  draggingNode = device;
+  el.style.zIndex = 50;
+  el.style.transition = 'filter 0.15s';
+  el.style.filter = 'brightness(1.2)';
+
+  const onMove = e2 => {
+    if (!draggingNode) return;
+    const nx = e2.clientX - wrapRect.left - dragOffset.x;
+    const ny = e2.clientY - wrapRect.top - dragOffset.y;
+    device.x = Math.max(0, nx);
+    device.y = Math.max(0, ny);
+    el.style.left = device.x + 'px';
+    el.style.top = device.y + 'px';
+    updateConnectionsFor(device.id);
+  };
+
+  const onUp = () => {
+    draggingNode = null;
+    el.style.zIndex = 10;
+    el.style.filter = '';
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  };
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+function onNodeClick(e, device) {
+  e.stopPropagation();
+  if (mode === 'delete') { deleteDevice(device.id); return; }
+  if (mode === 'connect') { handleConnectClick(device); return; }
+  selectDevice(device);
+}
+
+function onNodeContextMenu(e, device) {
+  e.preventDefault();
+  e.stopPropagation();
+  ctxTarget = device;
+  selectDevice(device);
+  showCtxMenu(e.clientX, e.clientY);
+}
+
+// ── SELECT DEVICE ────────────────────────────────────────────────────────────
+function selectDevice(device) {
+  deselectLabelsAndNotepads();
+
+  // Deselect previous connection
+  if (selectedConnection) {
+    const prevLine = document.getElementById('line-' + selectedConnection.id);
+    if (prevLine) prevLine.classList.remove('selected');
+    selectedConnection = null;
+  }
+
+  // Deselect previous device
+  if (selectedDevice) {
+    const prev = document.getElementById(selectedDevice.id);
+    if (prev) prev.classList.remove('selected');
+  }
+  selectedDevice = device;
+  const el = document.getElementById(device.id);
+  el.classList.add('selected');
+
+  // Update info panel
+  const data = DEVICE_DATA[device.type];
+  let html = `<span class="prop-label">NAME</span><br><span class="prop-value">${device.name}</span><br><br>`;
+  html += `<span class="prop-label">LAYER</span><br><span class="prop-value" style="font-size:0.62rem">${data.layer}</span><br><br>`;
+  html += `<span class="prop-label">ROLE</span><br><span class="prop-value" style="font-size:0.62rem;line-height:1.5">${data.role}</span><br><br>`;
+  for (const [k, v] of Object.entries(device.props)) {
+    html += `<span class="prop-label">${k.toUpperCase()}</span> <span class="prop-value">${v}</span><br>`;
+  }
+  document.getElementById('info-panel').innerHTML = html;
+
+  // Show popup
+  showPopup(device);
+}
+
+function showPopup(device) {
+  const popup = document.getElementById('device-popup');
+  document.getElementById('popup-title').textContent = device.name;
+
+  const data = DEVICE_DATA[device.type];
+  let html = `<div class="popup-row"><span class="popup-key">Type</span><span class="popup-val">${device.type.toUpperCase()}</span></div>`;
+  html += `<div class="popup-row"><span class="popup-key">Layer</span><span class="popup-val" style="font-size:0.65rem">${data.layer}</span></div>`;
+  for (const [k, v] of Object.entries(device.props)) {
+    html += `<div class="popup-row"><span class="popup-key">${k}</span><span class="popup-val">${v}</span></div>`;
+  }
+  document.getElementById('popup-rows').innerHTML = html;
+
+  // Position popup near device
+  const el = document.getElementById(device.id);
+  const wrapRect = document.getElementById('canvas-wrap').getBoundingClientRect();
+  const elRect = el.getBoundingClientRect();
+  let left = elRect.right - wrapRect.left + 10;
+  let top = elRect.top - wrapRect.top;
+  if (left + 240 > wrapRect.width) left = elRect.left - wrapRect.left - 250;
+  if (top + 200 > wrapRect.height) top = wrapRect.height - 220;
+  popup.style.left = left + 'px';
+  popup.style.top = Math.max(10, top) + 'px';
+  popup.classList.add('visible');
+}
+
+function closePopup() {
+  document.getElementById('device-popup').classList.remove('visible');
+  if (selectedDevice) {
+    const el = document.getElementById(selectedDevice.id);
+    if (el) el.classList.remove('selected');
+    selectedDevice = null;
+  }
+  document.getElementById('info-panel').innerHTML = '<span style="color:var(--text-dim);font-size:0.65rem">No device selected.</span>';
+}
+
+// ── SELECT CONNECTION ────────────────────────────────────────────────────────
+function selectConnection(conn) {
+  deselectLabelsAndNotepads();
+
+  if (!conn) {
+    if (selectedConnection) {
+      const prevLine = document.getElementById('line-' + selectedConnection.id);
+      if (prevLine) prevLine.classList.remove('selected');
+    }
+    selectedConnection = null;
+    document.getElementById('info-panel').innerHTML = '<span style="color:var(--text-dim);font-size:0.65rem">No device selected.</span>';
+    return;
+  }
+
+  // Deselect previous connection
+  if (selectedConnection) {
+    const prevLine = document.getElementById('line-' + selectedConnection.id);
+    if (prevLine) prevLine.classList.remove('selected');
+  }
+  // Deselect previous device
+  if (selectedDevice) {
+    const prevDev = document.getElementById(selectedDevice.id);
+    if (prevDev) prevDev.classList.remove('selected');
+    selectedDevice = null;
+  }
+  closePopup();
+
+  selectedConnection = conn;
+  const line = document.getElementById('line-' + conn.id);
+  if (line) line.classList.add('selected');
+
+  const fromDev = devices.find(d => d.id === conn.from);
+  const toDev = devices.find(d => d.id === conn.to);
+  if (!fromDev || !toDev) return;
+
+  const typeLabel = conn.wireless ? 'Wireless connection' : 'Wired cable link';
+  let html = `<span class="prop-label">LINK TYPE</span><br><span class="prop-value">${typeLabel}</span><br><br>`;
+  html += `<span class="prop-label">DEVICE A</span><br><span class="prop-value">${fromDev.name} (${fromDev.type.toUpperCase()})</span><br><br>`;
+  html += `<span class="prop-label">DEVICE B</span><br><span class="prop-value">${toDev.name} (${toDev.type.toUpperCase()})</span><br><br>`;
+  html += `<span class="prop-label">STATUS</span><br><span class="prop-value" style="color:var(--accent3)">ACTIVE / CONNECTED</span><br><br>`;
+  html += `<span class="prop-label">SPEED</span><br><span class="prop-value">${conn.wireless ? '600 Mbps' : '1 Gbps'}</span><br><br>`;
+  html += `<button class="popup-btn del-btn" onclick="deleteConnection('${conn.id}'); selectConnection(null);" style="width:100%;margin-top:10px;border-color:var(--firewall);color:var(--firewall);">⊗ Delete Link</button>`;
+
+  document.getElementById('info-panel').innerHTML = html;
+}
+
+// ── CONNECT MODE ─────────────────────────────────────────────────────────────
+function handleConnectClick(device) {
+  if (!connectingFrom) {
+    connectingFrom = device;
+    const el = document.getElementById(device.id);
+    el.classList.add('selected');
+    // Add pulsing dot
+    const dot = document.createElement('div');
+    dot.className = 'pulse-dot';
+    dot.id = 'pulse-dot';
+    dot.style.cssText = 'top:4px;right:4px;';
+    el.querySelector('.node-body').appendChild(dot);
+    setStatus(`⊕ Source: ${device.name} — now click the destination device`);
+    log(`Connecting from ${device.name}...`, 'info');
+  } else {
+    if (connectingFrom.id === device.id) {
+      removeConnectingHighlight();
+      setStatus('⊕ Connect mode — click source device');
+      return;
+    }
+    // Check if connection exists
+    const exists = connections.find(c =>
+      (c.from === connectingFrom.id && c.to === device.id) ||
+      (c.from === device.id && c.to === connectingFrom.id)
+    );
+    if (exists) {
+      log(`Connection already exists between ${connectingFrom.name} and ${device.name}`, 'warn');
+      setStatus('⚠ These devices are already connected');
+      removeConnectingHighlight();
+      return;
+    }
+    addConnection(connectingFrom, device);
+    removeConnectingHighlight();
+    setMode('connect');
+  }
+}
+
+function removeConnectingHighlight() {
+  if (connectingFrom) {
+    const el = document.getElementById(connectingFrom.id);
+    if (el) {
+      el.classList.remove('selected');
+      const dot = el.querySelector('#pulse-dot');
+      if (dot) dot.remove();
+    }
+  }
+  connectingFrom = null;
+}
+
+// ── CONNECTIONS ───────────────────────────────────────────────────────────────
+const WIRELESS_EMITTERS = new Set(['ap', 'wrouter']);
+const WIRELESS_CLIENTS  = new Set(['pc', 'laptop']);
+
+function isWirelessLink(fromDev, toDev) {
+  const a = fromDev.type, b = toDev.type;
+  return (WIRELESS_EMITTERS.has(a) && WIRELESS_CLIENTS.has(b)) ||
+         (WIRELESS_EMITTERS.has(b) && WIRELESS_CLIENTS.has(a));
+}
+
+function addConnection(fromDev, toDev) {
+  const id = `conn-${fromDev.id}-${toDev.id}`;
+  const wireless = isWirelessLink(fromDev, toDev);
+  const conn = { id, from: fromDev.id, to: toDev.id, wireless };
+  connections.push(conn);
+  drawConnection(conn);
+  const linkLabel = wireless ? 'Wireless link' : 'Cable';
+  log(`${linkLabel}: ${fromDev.name} ↔ ${toDev.name}`, 'success');
+  setStatus(`✓ Connected ${fromDev.name} ↔ ${toDev.name}${wireless ? ' (wireless)' : ''}`);
+}
+
+function getNodeCenter(deviceId) {
+  const d = devices.find(x => x.id === deviceId);
+  if (!d) return { x: 0, y: 0 };
+  return { x: d.x + 32, y: d.y + 32 };
+}
+
+function drawConnection(conn) {
+  const svg = document.getElementById('svg-layer');
+  const from = getNodeCenter(conn.from);
+  const to = getNodeCenter(conn.to);
+
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  line.id = 'line-' + conn.id;
+  line.setAttribute('x1', from.x); line.setAttribute('y1', from.y);
+  line.setAttribute('x2', to.x); line.setAttribute('y2', to.y);
+  line.setAttribute('class', conn.wireless ? 'cable-line wireless' : 'cable-line');
+
+  line.addEventListener('click', e => {
+    if (mode === 'delete') {
+      deleteConnection(conn.id);
+    } else {
+      selectConnection(conn);
+      log(`${conn.wireless ? 'Wireless link' : 'Cable'} selected: ${devices.find(d=>d.id===conn.from)?.name} ↔ ${devices.find(d=>d.id===conn.to)?.name}`, 'info');
+    }
+    e.stopPropagation();
+  });
+
+  svg.appendChild(line);
+}
+
+function updateConnectionsFor(deviceId) {
+  connections.filter(c => c.from === deviceId || c.to === deviceId).forEach(conn => {
+    const line = document.getElementById('line-' + conn.id);
+    if (!line) return;
+    const from = getNodeCenter(conn.from);
+    const to = getNodeCenter(conn.to);
+    line.setAttribute('x1', from.x); line.setAttribute('y1', from.y);
+    line.setAttribute('x2', to.x); line.setAttribute('y2', to.y);
+  });
+}
+
+function deleteConnection(connId) {
+  const idx = connections.findIndex(c => c.id === connId);
+  if (idx === -1) return;
+  const conn = connections[idx];
+  const fromName = devices.find(d=>d.id===conn.from)?.name || '?';
+  const toName = devices.find(d=>d.id===conn.to)?.name || '?';
+  connections.splice(idx, 1);
+  const line = document.getElementById('line-' + connId);
+  if (line) line.remove();
+  if (selectedConnection && selectedConnection.id === connId) {
+    selectedConnection = null;
+    document.getElementById('info-panel').innerHTML = '<span style="color:var(--text-dim);font-size:0.65rem">No device selected.<br><br>Click a device or connection link to inspect properties.</span>';
+  }
+  log(`Cable removed: ${fromName} ↔ ${toName}`, 'warn');
+  setStatus(`Cable removed`);
+}
+
+// ── DELETE DEVICE ─────────────────────────────────────────────────────────────
+function deleteDevice(deviceId) {
+  const device = devices.find(d => d.id === deviceId);
+  if (!device) return;
+
+  // Remove connections
+  const toRemove = connections.filter(c => c.from === deviceId || c.to === deviceId);
+  toRemove.forEach(c => {
+    const line = document.getElementById('line-' + c.id);
+    if (line) line.remove();
+  });
+  connections = connections.filter(c => c.from !== deviceId && c.to !== deviceId);
+
+  // Remove DOM
+  const el = document.getElementById(deviceId);
+  if (el) el.remove();
+
+  // Remove from array
+  devices = devices.filter(d => d.id !== deviceId);
+
+  log(`${device.name} removed`, 'warn');
+  setStatus(`${device.name} deleted`);
+  closePopup();
+
+  if (devices.length === 0) {
+    document.getElementById('canvas-hint').style.display = '';
+  }
+}
+
+function deleteSelectedDevice() {
+  if (selectedDevice) deleteDevice(selectedDevice.id);
+}
+
+// ── PACKET SIMULATION ─────────────────────────────────────────────────────────
+function sendPacketFromSelected() {
+  if (!selectedDevice) return;
+  closePopup();
+  sendPacketFrom(selectedDevice);
+}
+
+// ── SELECTION STATE SANITIZATION ──
+function deselectLabelsAndNotepads() {
+  if (selectedLabel) {
+    const el = document.getElementById(selectedLabel.id);
+    if (el) el.classList.remove('selected');
+    selectedLabel = null;
+  }
+  if (selectedNotepad) {
+    const el = document.getElementById(selectedNotepad.id);
+    if (el) el.classList.remove('selected');
+    selectedNotepad = null;
+  }
+}
+
+function selectLabel(labelObj) {
+  deselectLabelsAndNotepads();
+  closePopup();
+  if (selectedDevice) {
+    const prev = document.getElementById(selectedDevice.id);
+    if (prev) prev.classList.remove('selected');
+    selectedDevice = null;
+  }
+  if (selectedConnection) {
+    const prevLine = document.getElementById('line-' + selectedConnection.id);
+    if (prevLine) prevLine.classList.remove('selected');
+    selectedConnection = null;
+  }
+
+  selectedLabel = labelObj;
+  const el = document.getElementById(labelObj.id);
+  if (el) el.classList.add('selected');
+
+  let html = `<span class="prop-label">TYPE</span><br><span class="prop-value">Network Label</span><br><br>`;
+  html += `<span class="prop-label">TEXT CONTENT</span><br><span class="prop-value" style="word-break: break-all;">${escHtml(labelObj.text || '')}</span><br><br>`;
+  html += `<button class="popup-btn del-btn" onclick="deleteLabel('${labelObj.id}'); deselectLabelsAndNotepads();" style="width:100%;margin-top:10px;border-color:var(--firewall);color:var(--firewall);">⊗ Delete Label</button>`;
+  document.getElementById('info-panel').innerHTML = html;
+}
+
+function selectNotepad(notepadObj) {
+  deselectLabelsAndNotepads();
+  closePopup();
+  if (selectedDevice) {
+    const prev = document.getElementById(selectedDevice.id);
+    if (prev) prev.classList.remove('selected');
+    selectedDevice = null;
+  }
+  if (selectedConnection) {
+    const prevLine = document.getElementById('line-' + selectedConnection.id);
+    if (prevLine) prevLine.classList.remove('selected');
+    selectedConnection = null;
+  }
+
+  selectedNotepad = notepadObj;
+  const el = document.getElementById(notepadObj.id);
+  if (el) el.classList.add('selected');
+
+  let html = `<span class="prop-label">TYPE</span><br><span class="prop-value">Explanation Note</span><br><br>`;
+  html += `<span class="prop-label">NOTE CONTENT</span><br><span class="prop-value" style="white-space: pre-wrap; word-break: break-all;">${escHtml(notepadObj.text || '')}</span><br><br>`;
+  html += `<button class="popup-btn del-btn" onclick="deleteNotepad('${notepadObj.id}'); deselectLabelsAndNotepads();" style="width:100%;margin-top:10px;border-color:var(--firewall);color:var(--firewall);">⊗ Delete Note</button>`;
+  document.getElementById('info-panel').innerHTML = html;
+}
+
+function sendPacketFrom(device) {
+  const data = DEVICE_DATA[device.type];
+  const myConns = connections.filter(c => c.from === device.id || c.to === device.id);
+
+  if (myConns.length === 0) {
+    log(`${device.name}: No connections — packet dropped!`, 'error');
+    setStatus(`✗ ${device.name} has no connections`);
+    return;
+  }
+
+  if (data.broadcastAll) {
+    // Hub: send to all connected
+    myConns.forEach((conn, i) => {
+      const targetId = conn.from === device.id ? conn.to : conn.from;
+      const target = devices.find(d => d.id === targetId);
+      setTimeout(() => animatePacket(device, target, conn), i * 150);
+    });
+    log(data.sendDesc(device.name, 'ALL devices'), 'warn');
+    setStatus(`📡 ${device.name} broadcasting to all ports`);
+  } else {
+    // Pick a random connected device
+    const conn = myConns[Math.floor(Math.random() * myConns.length)];
+    const targetId = conn.from === device.id ? conn.to : conn.from;
+    const target = devices.find(d => d.id === targetId);
+    animatePacket(device, target, conn);
+    log(data.sendDesc(device.name, target.name), 'info');
+    setStatus(`▶ Packet: ${device.name} → ${target.name}`);
+  }
+}
+
+function animatePacket(fromDev, toDev, conn) {
+  const wrap = document.getElementById('canvas-wrap');
+  const pkt = document.createElement('div');
+  pkt.className = 'packet';
+
+  const colors = { router: '#00d4ff', switch: '#39ff14', hub: '#ffaa00', firewall: '#ff3366', pc: '#a78bfa', laptop: '#34d399', server: '#fb923c', cloud: '#67e8f9', wrouter: '#f472b6', wlc: '#818cf8', ap: '#2dd4bf' };
+  const color = colors[fromDev.type];
+  pkt.style.background = color;
+  pkt.style.boxShadow = `0 0 8px ${color}, 0 0 16px ${color}`;
+
+  wrap.appendChild(pkt);
+
+  const from = getNodeCenter(fromDev.id);
+  const to = getNodeCenter(toDev.id);
+  const dur = 800;
+  const start = performance.now();
+
+  function step(now) {
+    const t = Math.min((now - start) / dur, 1);
+    const ease = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    const cx = from.x + (to.x - from.x) * ease;
+    const cy = from.y + (to.y - from.y) * ease;
+    pkt.style.left = (cx - 5) + 'px';
+    pkt.style.top = (cy - 5) + 'px';
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      pkt.remove();
+      const targetEl = document.getElementById(toDev.id);
+      if (targetEl) {
+        targetEl.style.filter = 'brightness(2)';
+        setTimeout(() => { targetEl.style.filter = ''; }, 200);
+      }
+      log(`✓ Packet received by ${toDev.name}`, 'success');
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+// ── SIMULATE ALL ──────────────────────────────────────────────────────────────
+function simulateAll() {
+  if (devices.length === 0) {
+    setStatus('⚠ No devices on canvas');
+    return;
+  }
+  const connected = new Set();
+  connections.forEach(c => { connected.add(c.from); connected.add(c.to); });
+  const active = devices.filter(d => connected.has(d.id));
+  if (active.length === 0) { setStatus('⚠ No connected devices to simulate'); return; }
+
+  log('=== Simulation Started ===', 'info');
+  active.forEach((dev, i) => {
+    setTimeout(() => sendPacketFrom(dev), i * 600);
+  });
+}
+
+// ── CONTEXT MENU ──────────────────────────────────────────────────────────────
+function showCtxMenu(x, y) {
+  const menu = document.getElementById('ctx-menu');
+  const wrapRect = document.getElementById('canvas-wrap').getBoundingClientRect();
+  menu.style.left = (x - wrapRect.left) + 'px';
+  menu.style.top = (y - wrapRect.top) + 'px';
+  menu.classList.add('visible');
+}
+
+function hideCtxMenu() {
+  document.getElementById('ctx-menu').classList.remove('visible');
+}
+
+function ctxSendPacket() { hideCtxMenu(); if (ctxTarget) sendPacketFrom(ctxTarget); }
+function ctxConnect() { hideCtxMenu(); setMode('connect'); if (ctxTarget) { connectingFrom = ctxTarget; } }
+function ctxConfigure() { hideCtxMenu(); if (ctxTarget) openCLI(ctxTarget); }
+function ctxDelete() { hideCtxMenu(); if (ctxTarget) deleteDevice(ctxTarget.id); }
+function ctxRename() {
+  hideCtxMenu();
+  if (!ctxTarget) return;
+  const newName = prompt('Enter new name:', ctxTarget.name);
+  if (newName && newName.trim()) {
+    ctxTarget.name = newName.trim();
+    const el = document.getElementById(ctxTarget.id);
+    if (el) el.querySelector('.node-label').textContent = ctxTarget.name;
+    log(`Renamed to ${ctxTarget.name}`, 'info');
+    if (selectedDevice && selectedDevice.id === ctxTarget.id) showPopup(ctxTarget);
+  }
+}
+
+// ── CLEAR CANVAS ──────────────────────────────────────────────────────────────
+function clearCanvas() {
+  if (devices.length === 0) return;
+  if (!confirm('Clear all devices and connections?')) return;
+  devices.forEach(d => {
+    const el = document.getElementById(d.id);
+    if (el) el.remove();
+  });
+  devices = [];
+  connections = [];
+  deviceCounter = {};
+  nodeIdSeq = 0;
+  document.getElementById('svg-layer').querySelectorAll('line').forEach(l => l.remove());
+  document.getElementById('canvas-hint').style.display = '';
+  closePopup();
+  deselectLabelsAndNotepads();
+  log('Canvas cleared', 'warn');
+  setStatus('Canvas cleared — drag devices to start');
+}
+
+// ── EXPORT ────────────────────────────────────────────────────────────────────
+function exportDiagram() {
+  const data = {
+    devices: devices.map(d => ({ name: d.name, type: d.type, x: d.x, y: d.y })),
+    connections: connections.map(c => ({
+      from: devices.find(d=>d.id===c.from)?.name,
+      to: devices.find(d=>d.id===c.to)?.name
+    })),
+    labels: labelsList,
+    notepads: notepadsList
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'network-diagram.json';
+  a.click();
+  log('Diagram exported as JSON', 'success');
+}
+
+// ── TOPOLOGY IMAGE EXPORT (Color / Black & White, PNG / JPG) ─────────────────────
+let pendingExportMode = null; // 'color' | 'bw'
+
+function toggleExportMenu(e, exportType) {
+  e.stopPropagation();
+  const menu = document.getElementById('export-menu');
+  const alreadyOpenForThis = menu.classList.contains('visible') && pendingExportMode === exportType;
+  hideCtxMenu();
+  if (alreadyOpenForThis) {
+    menu.classList.remove('visible');
+    pendingExportMode = null;
+    return;
+  }
+  pendingExportMode = exportType;
+  const btn = document.getElementById(exportType === 'color' ? 'btn-export-color' : 'btn-export-bw');
+  const r = btn.getBoundingClientRect();
+  document.getElementById('export-menu-title').textContent =
+    exportType === 'color' ? 'Download Color Topology' : 'Download B&W Topology';
+  menu.style.left = r.left + 'px';
+  menu.style.top = (r.bottom + 6) + 'px';
+  menu.classList.add('visible');
+}
+
+function hideExportMenu() {
+  document.getElementById('export-menu').classList.remove('visible');
+  pendingExportMode = null;
+}
+
+document.getElementById('export-menu-png').addEventListener('click', () => runTopologyExport('png'));
+document.getElementById('export-menu-jpg').addEventListener('click', () => runTopologyExport('jpg'));
+
+function runTopologyExport(format) {
+  const grayscale = pendingExportMode === 'bw';
+  hideExportMenu();
+  renderTopologyCanvas(grayscale).then(canvas => {
+    downloadCanvasImage(canvas, format, grayscale ? 'topology-bw' : 'topology-color');
+    log(`Topology exported as ${grayscale ? 'Black & White' : 'Color'} ${format.toUpperCase()}`, 'success');
+  }).catch(err => {
+    log('Topology export failed: ' + err.message, 'error');
+  });
+}
+
+function downloadCanvasImage(canvas, format, baseName) {
+  const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
+  const quality = format === 'jpg' ? 0.95 : undefined;
+  const dataUrl = canvas.toDataURL(mime, quality);
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = `${baseName}.${format === 'jpg' ? 'jpg' : 'png'}`;
+  a.click();
+}
+
+// Loads an inline SVG string (no external resources) into an Image, safe to draw to canvas.
+function loadInlineSvgImage(svgString) {
+  return new Promise((resolve, reject) => {
+    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('icon render failed')); };
+    img.src = url;
+  });
+}
+
+function wrapTextLines(ctx, text, maxWidth) {
+  const out = [];
+  const paragraphs = String(text).split('\n');
+  paragraphs.forEach(para => {
+    const words = para.split(' ');
+    let line = '';
+    words.forEach(word => {
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        out.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    });
+    out.push(line);
+  });
+  return out;
+}
+
+async function renderTopologyCanvas(grayscale) {
+  const wrap = document.getElementById('canvas-wrap');
+  const wrapRect = wrap.getBoundingClientRect();
+  const cssW = Math.max(1, Math.round(wrapRect.width));
+  const cssH = Math.max(1, Math.round(wrapRect.height));
+  const SCALE = 2; // high quality / print-suitable output
+
+  const canvas = document.createElement('canvas');
+  canvas.width = cssW * SCALE;
+  canvas.height = cssH * SCALE;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(SCALE, SCALE);
+
+  // ── 1. Background (matches --bg + radial accents) ──
+  ctx.fillStyle = '#0a0e1a';
+  ctx.fillRect(0, 0, cssW, cssH);
+  const grad1 = ctx.createRadialGradient(cssW*0.2, cssH*0.5, 1, cssW*0.2, cssH*0.5, Math.max(cssW,cssH)*0.6);
+  grad1.addColorStop(0, 'rgba(0,212,255,0.05)');
+  grad1.addColorStop(1, 'rgba(0,212,255,0)');
+  ctx.fillStyle = grad1;
+  ctx.fillRect(0, 0, cssW, cssH);
+  const grad2 = ctx.createRadialGradient(cssW*0.8, cssH*0.2, 1, cssW*0.8, cssH*0.2, Math.max(cssW,cssH)*0.6);
+  grad2.addColorStop(0, 'rgba(255,107,53,0.05)');
+  grad2.addColorStop(1, 'rgba(255,107,53,0)');
+  ctx.fillStyle = grad2;
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  // ── 2. Grid lines ──
+  ctx.strokeStyle = 'rgba(30,45,74,0.5)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx <= cssW; gx += 40) {
+    ctx.beginPath(); ctx.moveTo(gx + 0.5, 0); ctx.lineTo(gx + 0.5, cssH); ctx.stroke();
+  }
+  for (let gy = 0; gy <= cssH; gy += 40) {
+    ctx.beginPath(); ctx.moveTo(0, gy + 0.5); ctx.lineTo(cssW, gy + 0.5); ctx.stroke();
+  }
+
+  // ── 3. Whiteboard drawings (same-origin canvas, safe to drawImage) ──
+  const wbCanvasEl = document.getElementById('wb-canvas');
+  if (wbCanvasEl && wbCanvasEl.width > 0 && wbCanvasEl.height > 0) {
+    ctx.drawImage(wbCanvasEl, 0, 0, wbCanvasEl.width, wbCanvasEl.height, 0, 0, cssW, cssH);
+  }
+
+  // ── 4. Connections (cables) ──
+  connections.forEach(conn => {
+    const from = getNodeCenter(conn.from);
+    const to = getNodeCenter(conn.to);
+    ctx.save();
+    if (conn.wireless) {
+      ctx.strokeStyle = '#a3e635';
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.85;
+    } else {
+      ctx.strokeStyle = '#00d4ff';
+      ctx.setLineDash([]);
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 0.85;
+    }
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // ── 5. Device nodes (box + icon + name label) ──
+  for (const device of devices) {
+    const data = DEVICE_DATA[device.type];
+    const color = data ? data.color : '#00d4ff';
+    const bx = device.x, by = device.y;
+    const boxSize = 64;
+
+    ctx.save();
+    ctx.beginPath();
+    const r = 10;
+    ctx.moveTo(bx + r, by);
+    ctx.arcTo(bx + boxSize, by, bx + boxSize, by + boxSize, r);
+    ctx.arcTo(bx + boxSize, by + boxSize, bx, by + boxSize, r);
+    ctx.arcTo(bx, by + boxSize, bx, by, r);
+    ctx.arcTo(bx, by, bx + boxSize, by, r);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(15,20,34,0.9)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.restore();
+
+    try {
+      const svgStr = getDeviceSVG(device.type);
+      if (svgStr) {
+        const img = await loadInlineSvgImage(svgStr);
+        const iconSize = 38;
+        ctx.drawImage(img, bx + (boxSize - iconSize) / 2, by + (boxSize - iconSize) / 2, iconSize, iconSize);
+      }
+    } catch (e) { /* icon failed to rasterize — box still drawn */ }
+
+    ctx.font = "700 11px 'Share Tech Mono', monospace";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#0a0e1a';
+    const labelY = by + boxSize + 5;
+    const textW = ctx.measureText(device.name).width;
+    ctx.globalAlpha = 0.8;
+    ctx.fillRect(bx + boxSize/2 - textW/2 - 6, labelY, textW + 12, 16);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#c8d8f0';
+    ctx.fillText(device.name, bx + boxSize / 2, labelY + 2);
+  }
+
+  // ── 6. Labels (network-label boxes) ──
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  labelsList.forEach(lbl => {
+    ctx.font = "12px 'Share Tech Mono', monospace";
+    const text = lbl.text || '';
+    const textW = Math.max(40, ctx.measureText(text).width);
+    const padX = 8, padY = 4, handleW = 16, closeW = 14;
+    const boxW = handleW + textW + closeW + padX * 2;
+    const boxH = 24;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(15,20,34,0.9)';
+    ctx.strokeStyle = '#1e2d4a';
+    ctx.setLineDash([3, 2]);
+    ctx.lineWidth = 1;
+    roundRectPath(ctx, lbl.x, lbl.y, boxW, boxH, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#5a7090';
+    ctx.font = "11px 'Share Tech Mono', monospace";
+    ctx.fillText('☰', lbl.x + padX, lbl.y + boxH / 2);
+
+    ctx.fillStyle = '#c8d8f0';
+    ctx.font = "12px 'Share Tech Mono', monospace";
+    ctx.fillText(text, lbl.x + padX + handleW, lbl.y + boxH / 2);
+  });
+
+  // ── 7. Notes (network-notepad boxes) ──
+  notepadsList.forEach(note => {
+    const nx = note.x, ny = note.y;
+    const nw = note.width || 200, nh = note.height || 140;
+    const headerH = 22;
+
+    ctx.save();
+    roundRectPath(ctx, nx, ny, nw, nh, 6);
+    ctx.fillStyle = '#0d1117';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#1e2d4a';
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(nx, ny, nw, headerH);
+    ctx.clip();
+    ctx.fillStyle = '#141929';
+    ctx.fillRect(nx, ny, nw, headerH);
+    ctx.restore();
+    ctx.strokeStyle = '#1e2d4a';
+    ctx.beginPath();
+    ctx.moveTo(nx, ny + headerH);
+    ctx.lineTo(nx + nw, ny + headerH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff6b35';
+    ctx.font = "11px 'Share Tech Mono', monospace";
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('📋 NOTEPAD', nx + 8, ny + headerH / 2 + 1);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(nx + 6, ny + headerH + 6, nw - 12, nh - headerH - 10);
+    ctx.clip();
+    ctx.fillStyle = '#c8d8f0';
+    ctx.font = "12px 'Exo 2', sans-serif";
+    ctx.textBaseline = 'top';
+    const lineHeight = 16;
+    const lines = wrapTextLines(ctx, note.text || '', nw - 16);
+    lines.forEach((line, i) => {
+      ctx.fillText(line, nx + 8, ny + headerH + 6 + i * lineHeight);
+    });
+    ctx.restore();
+  });
+
+  // ── 8. Grayscale conversion for B&W export ──
+  if (grayscale) {
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const gray = d[i] * 0.299 + d[i+1] * 0.587 + d[i+2] * 0.114;
+      d[i] = d[i+1] = d[i+2] = gray;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  return canvas;
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+document.addEventListener('click', e => {
+  const menu = document.getElementById('export-menu');
+  if (!menu.contains(e.target) && e.target.id !== 'btn-export-color' && e.target.id !== 'btn-export-bw') {
+    hideExportMenu();
+  }
+});
+
+// ── HELPERS ────────────────────────────────────────────────────────────────────
+function setStatus(msg) {
+  document.getElementById('status-bar').textContent = msg;
+}
+
+function log(msg, type = 'info') {
+  const entries = document.getElementById('log-entries');
+  const t = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const div = document.createElement('div');
+  div.className = `log-entry ${type}`;
+  div.innerHTML = `<div class="log-time">${t}</div>${msg}`;
+  entries.prepend(div);
+  while (entries.children.length > 50) entries.removeChild(entries.lastChild);
+}
+
+// ── LABELS & NOTEPAD HANDLERS ──────────────────────────────────────────────────
+document.getElementById('canvas-wrap').addEventListener('click', e => {
+  if (e.target.id === 'canvas-wrap' || e.target.classList.contains('canvas-grid') || e.target.id === 'canvas') {
+    const rect = document.getElementById('canvas-wrap').getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    if (mode === 'label') {
+      spawnLabel(x - 30, y - 12);
+    } else if (mode === 'notepad') {
+      spawnNotepad(x - 100, y - 60);
+    }
+  }
+});
+
+// Drag and drop helper supporting both Desktop (Mouse) & Mobile (Touch)
+function setupDraggable(el, handle, onDrag, onStart, onEnd) {
+  let isDragging = false;
+  let offset = { x: 0, y: 0 };
+
+  const startDrag = (clientX, clientY) => {
+    isDragging = true;
+    if (onStart) onStart();
+    const rect = el.getBoundingClientRect();
+    offset.x = clientX - rect.left;
+    offset.y = clientY - rect.top;
+  };
+
+  const moveDrag = (clientX, clientY) => {
+    if (!isDragging) return;
+    const wrapRect = document.getElementById('canvas-wrap').getBoundingClientRect();
+    const nx = clientX - wrapRect.left - offset.x;
+    const ny = clientY - wrapRect.top - offset.y;
+    onDrag(nx, ny);
+  };
+
+  const endDrag = () => {
+    isDragging = false;
+    if (onEnd) onEnd();
+  };
+
+  // Mouse Listeners
+  handle.addEventListener('mousedown', e => {
+    if (mode === 'delete') return;
+    if (e.button !== 0) return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    e.stopPropagation();
+    startDrag(e.clientX, e.clientY);
+
+    const onMouseMove = ev => moveDrag(ev.clientX, ev.clientY);
+    const onMouseUp = () => {
+      endDrag();
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    };
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  });
+
+  // Touch Listeners (Mobile compatibility)
+  handle.addEventListener('touchstart', e => {
+    if (mode === 'delete') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    e.stopPropagation();
+    const touch = e.touches[0];
+    startDrag(touch.clientX, touch.clientY);
+
+    const onTouchMove = ev => {
+      const t = ev.touches[0];
+      moveDrag(t.clientX, t.clientY);
+    };
+    const onTouchEnd = () => {
+      endDrag();
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', onTouchEnd);
+    };
+    document.addEventListener('touchmove', onTouchMove, { passive: true });
+    document.addEventListener('touchend', onTouchEnd);
+  }, { passive: true });
+}
+
+function spawnLabel(x, y, text = 'IP: 192.168.1.1') {
+  const id = `label-${++labelIdSeq}`;
+  const labelObj = { id, x, y, text };
+  labelsList.push(labelObj);
+
+  const el = document.createElement('div');
+  el.className = 'network-label';
+  el.id = id;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.innerHTML = `
+    <span class="label-drag-handle">☰</span>
+    <input type="text" class="label-input" value="${escHtml(text)}" placeholder="Type label...">
+    <button class="label-close-btn">×</button>
+  `;
+
+  el.querySelector('.label-close-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    deleteLabel(id);
+  });
+
+  const input = el.querySelector('.label-input');
+  setTimeout(() => {
+    input.focus();
+    input.select();
+    autoResizeInput(input);
+  }, 50);
+
+  input.addEventListener('input', () => {
+    autoResizeInput(input);
+    labelObj.text = input.value;
+    if (selectedLabel && selectedLabel.id === id) {
+      selectLabel(labelObj);
+    }
+  });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') input.blur();
+  });
+
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    if (mode === 'delete') {
+      deleteLabel(id);
+    } else {
+      selectLabel(labelObj);
+    }
+  });
+
+  setupDraggable(el, el, (nx, ny) => {
+    labelObj.x = Math.max(0, nx);
+    labelObj.y = Math.max(0, ny);
+    el.style.left = labelObj.x + 'px';
+    el.style.top = labelObj.y + 'px';
+  });
+
+  document.getElementById('canvas').appendChild(el);
+  log(`Label added at coordinates (${Math.round(x)}, ${Math.round(y)})`, 'success');
+  selectLabel(labelObj);
+}
+
+function autoResizeInput(input) {
+  input.style.width = Math.max(60, (input.value.length + 1) * 7.5) + 'px';
+}
+
+function deleteLabel(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+  labelsList = labelsList.filter(l => l.id !== id);
+  if (selectedLabel && selectedLabel.id === id) {
+    selectedLabel = null;
+    document.getElementById('info-panel').innerHTML = '<span style="color:var(--text-dim);font-size:0.65rem">No device selected.<br><br>Click a device or connection link to inspect properties.</span>';
+  }
+  log(`Label removed`, 'warn');
+}
+
+function spawnNotepad(x, y, text = '') {
+  const id = `notepad-${++notepadIdSeq}`;
+  const notepadObj = { id, x, y, text, width: 200, height: 140 };
+  notepadsList.push(notepadObj);
+
+  const el = document.createElement('div');
+  el.className = 'network-notepad';
+  el.id = id;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.innerHTML = `
+    <div class="notepad-header">
+      <span>📋 NOTEPAD</span>
+      <button class="notepad-close-btn">×</button>
+    </div>
+    <textarea class="notepad-body" placeholder="Write notes / explanations...">${escHtml(text)}</textarea>
+  `;
+
+  const body = el.querySelector('.notepad-body');
+
+  el.querySelector('.notepad-close-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    deleteNotepad(id);
+  });
+
+  body.addEventListener('input', () => {
+    notepadObj.text = body.value;
+    if (selectedNotepad && selectedNotepad.id === id) {
+      selectNotepad(notepadObj);
+    }
+  });
+
+  el.addEventListener('mouseup', () => {
+    notepadObj.width = el.offsetWidth;
+    notepadObj.height = el.offsetHeight;
+  });
+
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    if (mode === 'delete') {
+      deleteNotepad(id);
+    } else {
+      selectNotepad(notepadObj);
+    }
+  });
+
+  setupDraggable(el, el, (nx, ny) => {
+    notepadObj.x = Math.max(0, nx);
+    notepadObj.y = Math.max(0, ny);
+    el.style.left = notepadObj.x + 'px';
+    el.style.top = notepadObj.y + 'px';
+  });
+
+  document.getElementById('canvas').appendChild(el);
+  setTimeout(() => body.focus(), 50);
+  log(`Notepad added at coordinates (${Math.round(x)}, ${Math.round(y)})`, 'success');
+  selectNotepad(notepadObj);
+}
+
+function deleteNotepad(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+  notepadsList = notepadsList.filter(n => n.id !== id);
+  if (selectedNotepad && selectedNotepad.id === id) {
+    selectedNotepad = null;
+    document.getElementById('info-panel').innerHTML = '<span style="color:var(--text-dim);font-size:0.65rem">No device selected.<br><br>Click a device or connection link to inspect properties.</span>';
+  }
+  log(`Notepad removed`, 'warn');
+}
+
+// ── CLEAR PRESENTATION MARKINGS ──
+function clearPresentation() {
+  if (!confirm('Clear all drawings, labels, notepads, and presentation markings?')) return;
+
+  // 1. Clear Whiteboard drawings
+  if (window.wbClearPresentationOnly) {
+    window.wbClearPresentationOnly();
+  }
+
+  // 2. Clear canvas labels
+  const labels = document.querySelectorAll('.network-label');
+  labels.forEach(l => l.remove());
+  labelsList = [];
+
+  // 3. Clear explanation notepads
+  const notepads = document.querySelectorAll('.network-notepad');
+  notepads.forEach(n => n.remove());
+  notepadsList = [];
+
+  deselectLabelsAndNotepads();
+
+  log('All presentation markings, labels, and notes cleared', 'warn');
+  setStatus('Presentation cleared');
+}
+
+// ── GLOBAL CLICK (deselect / close menus) ─────────────────────────────────────
+document.addEventListener('click', e => {
+  const menu = document.getElementById('ctx-menu');
+  if (!menu.contains(e.target)) hideCtxMenu();
+
+  const clickedLabelOrNote = e.target.closest('.network-label') || e.target.closest('.network-notepad');
+
+  const popup = document.getElementById('device-popup');
+  if (!popup.contains(e.target) && !e.target.closest('.device-node') && !e.target.closest('.cable-line') && !e.target.closest('.popup-btn') && !clickedLabelOrNote) {
+    closePopup();
+    if (selectedConnection) {
+      const line = document.getElementById('line-' + selectedConnection.id);
+      if (line) line.classList.remove('selected');
+      selectedConnection = null;
+    }
+    deselectLabelsAndNotepads();
+    document.getElementById('info-panel').innerHTML = '<span style="color:var(--text-dim);font-size:0.65rem">No device selected.<br><br>Click a device or connection link to inspect properties.</span>';
+  }
+});
+
+document.addEventListener('contextmenu', e => {
+  if (!e.target.closest('.device-node')) {
+    e.preventDefault();
+    hideCtxMenu();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (document.getElementById('cli-overlay').classList.contains('visible')) return; // CLI has focus
+
+  const isEditing = document.activeElement && 
+    (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA');
+
+  if (e.key === 'Escape') { 
+    setMode('select'); 
+    hideCtxMenu(); 
+    closePopup(); 
+    selectConnection(null); 
+    deselectLabelsAndNotepads();
+  }
+  
+  if (isEditing) return; // Stop processing hotkeys/deletes when typing inside input/textarea fields
+
+  if (e.key === 's' || e.key === 'S') setMode('select');
+  if (e.key === 'c' || e.key === 'C') setMode('connect');
+  if (e.key === 'd' || e.key === 'D') setMode('delete');
+  if (e.key === 'l' || e.key === 'L') setMode('label');
+  if (e.key === 'n' || e.key === 'N') setMode('notepad');
+  
+  if (e.key === 'Delete') {
+    if (selectedDevice) {
+      deleteDevice(selectedDevice.id);
+    } else if (selectedLabel) {
+      deleteLabel(selectedLabel.id);
+    } else if (selectedNotepad) {
+      deleteNotepad(selectedNotepad.id);
+    }
+  }
+});
+
+// ── CISCO IOS CLI SIMULATION ────────────────────────────────────────────────
+
+const deviceConfigs = {};
+
+function getDeviceConfig(deviceId) {
+  if (!deviceConfigs[deviceId]) {
+    deviceConfigs[deviceId] = {
+      hostname: null,
+      privileged: false,
+      configMode: false,
+      ifMode: null,
+      interfaces: {},
+      vlans: {},
+      bannerMotd: '',
+      enableSecret: '',
+      lines: [],
+      history: [],
+      histIdx: -1,
+      ssid: null,
+      channel: null,
+    };
+  }
+  return deviceConfigs[deviceId];
+}
+
+let cliDevice = null;
+
+function cliDeviceHostname() {
+  const cfg = getDeviceConfig(cliDevice.id);
+  return cfg.hostname || cliDevice.name;
+}
+
+function cliPrompt() {
+  const cfg = getDeviceConfig(cliDevice.id);
+  const host = cliDeviceHostname();
+  if (cfg.configMode) {
+    if (cfg.ifMode) return `${host}(config-if)#`;
+    return `${host}(config)#`;
+  }
+  if (cfg.privileged) return `${host}#`;
+  return `${host}>`;
+}
+
+// ── OUTPUT HELPERS ──────────────────────────────────────────────────────────
+function cliAppend(html) {
+  const out = document.getElementById('cli-output');
+  out.insertAdjacentHTML('beforeend', html);
+  out.scrollTop = out.scrollHeight;
+}
+
+function cliLine(text, cls = 'cli-out') {
+  cliAppend(`<div class="${cls}">${escHtml(text)}</div>`);
+}
+
+function cliBlank() { cliAppend(`<div>&nbsp;</div>`); }
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function cliEcho(cmd) {
+  const pr = cliPrompt();
+  cliAppend(`<div><span class="cli-prompt">${escHtml(pr)}</span> <span class="cli-cmd">${escHtml(cmd)}</span></div>`);
+}
+
+function updatePromptLabel() {
+  document.getElementById('cli-prompt-label').textContent = cliPrompt();
+}
+
+// ── DEFAULT INTERFACES BY DEVICE TYPE ───────────────────────────────────────
+const DEFAULT_INTERFACES = {
+  router:   ['GigabitEthernet0/0','GigabitEthernet0/1','Serial0/0/0'],
+  wrouter:  ['GigabitEthernet0/0','Wireless0'],
+  switch:   ['GigabitEthernet0/1','GigabitEthernet0/2','GigabitEthernet0/3','GigabitEthernet0/4','Vlan1'],
+  hub:      ['FastEthernet0/1','FastEthernet0/2','FastEthernet0/3','FastEthernet0/4'],
+  firewall: ['GigabitEthernet0/0','GigabitEthernet0/1','Management0/0'],
+  pc:       ['FastEthernet0'],
+  laptop:   ['Wireless0','FastEthernet0'],
+  server:   ['GigabitEthernet0','GigabitEthernet1'],
+  cloud:    ['Serial0','Serial1'],
+  wlc:      ['GigabitEthernet0','GigabitEthernet1','Management'],
+  ap:       ['GigabitEthernet0','Dot11Radio0'],
+};
+
+function defaultIfaces(type) {
+  return DEFAULT_INTERFACES[type] || ['GigabitEthernet0'];
+}
+
+function ensureIface(cfg, name) {
+  if (!cfg.interfaces[name]) {
+    cfg.interfaces[name] = { ip: '', mask: '', shutdown: true, desc: '' };
+  }
+  return cfg.interfaces[name];
+}
+
+// ── BANNER ──────────────────────────────────────────────────────────────────
+function printBanner() {
+  const type = cliDevice.type.toUpperCase();
+  const name = cliDeviceHostname();
+  cliAppend(`<div class="cli-banner">
+  ╔════════════════════════════════════════════╗
+  ║  Cisco IOS Software — NetDraw Simulator    ║
+  ║  Device : ${padRight(name, 32)}║
+  ║  Type   : ${padRight(type, 32)}║
+  ╚════════════════════════════════════════════╝</div>`);
+  cliBlank();
+  cliLine('Type "?" for a list of available commands.', 'cli-out');
+  cliBlank();
+}
+
+function padRight(s, n) {
+  s = String(s);
+  return s.length >= n ? s.slice(0, n) : s + ' '.repeat(n - s.length);
+}
+
+// ── OPEN / CLOSE CLI ────────────────────────────────────────────────────────
+function openCLI(device) {
+  cliDevice = device;
+  const cfg = getDeviceConfig(device.id);
+  cfg.privileged  = false;
+  cfg.configMode  = false;
+  cfg.ifMode      = null;
+
+  document.getElementById('cli-device-name').textContent = `${device.name} — IOS CLI`;
+  document.getElementById('cli-output').innerHTML = '';
+  updatePromptLabel();
+  document.getElementById('cli-overlay').classList.add('visible');
+  printBanner();
+  document.getElementById('cli-input').focus();
+}
+
+function closeCLI() {
+  document.getElementById('cli-overlay').classList.remove('visible');
+  cliDevice = null;
+}
+
+function cliOverlayClick(e) {
+  if (e.target === document.getElementById('cli-overlay')) closeCLI();
+}
+
+// ── COMMAND INPUT ────────────────────────────────────────────────────────────
+document.getElementById('cli-input').addEventListener('keydown', function(e) {
+  const cfg = cliDevice ? getDeviceConfig(cliDevice.id) : null;
+
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const raw = this.value;
+    const trimmed = raw.trim();
+    cliEcho(raw);
+    if (trimmed) {
+      if (cfg) { cfg.history.unshift(trimmed); cfg.histIdx = -1; if (cfg.history.length > 50) cfg.history.pop(); }
+      processCommand(trimmed);
+    }
+    this.value = '';
+    updatePromptLabel();
+    return;
+  }
+
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (cfg && cfg.history.length) {
+      cfg.histIdx = Math.min(cfg.histIdx + 1, cfg.history.length - 1);
+      this.value = cfg.history[cfg.histIdx];
+    }
+    return;
+  }
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (cfg) {
+      cfg.histIdx = Math.max(cfg.histIdx - 1, -1);
+      this.value = cfg.histIdx >= 0 ? cfg.history[cfg.histIdx] : '';
+    }
+    return;
+  }
+
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeCLI();
+    return;
+  }
+
+  if (e.key === '?' || (e.ctrlKey && e.key === 'h')) {
+    e.preventDefault();
+    this.value = '';
+    cliEcho('?');
+    showHelp();
+    updatePromptLabel();
+    return;
+  }
+});
+
+// ── HELP ────────────────────────────────────────────────────────────────────
+function showHelp() {
+  const cfg = getDeviceConfig(cliDevice.id);
+  cliBlank();
+  if (!cfg.privileged && !cfg.configMode) {
+    const cmds = [
+      ['enable',           'Enter privileged EXEC mode'],
+      ['ping',             'Send ICMP echo requests'],
+      ['show version',     'Show system hardware and software'],
+      ['show interfaces',  'Show interface status'],
+      ['exit',             'Exit the CLI'],
+      ['?',                'Show available commands'],
+    ];
+    cmds.forEach(([c,d]) => cliLine(`  ${padRight(c,24)} ${d}`));
+  } else if (cfg.privileged && !cfg.configMode) {
+    const cmds = [
+      ['configure terminal',    'Enter global configuration mode'],
+      ['show running-config',   'Show current running configuration'],
+      ['show interfaces',       'Show interface status and configuration'],
+      ['show ip interface brief','Show IP interface summary'],
+      ['show version',          'Show system version information'],
+      ['show vlan',             'Show VLAN information (switches)'],
+      ['copy running-config startup-config','Save configuration'],
+      ['reload',               'Reload the device'],
+      ['disable',              'Exit privileged EXEC mode'],
+      ['exit',                 'Exit'],
+    ];
+    cmds.forEach(([c,d]) => cliLine(`  ${padRight(c,36)} ${d}`));
+  } else if (cfg.configMode && !cfg.ifMode) {
+    const cmds = [
+      ['hostname <name>',       'Set device hostname'],
+      ['interface <intf>',      'Enter interface config mode'],
+      ['ip route <dest> <mask> <nexthop>', 'Add static route'],
+      ['enable secret <pass>',  'Set privileged password'],
+      ['banner motd # <text> #','Set MOTD banner'],
+      ['vlan <id>',             'Create/configure VLAN (switch)'],
+      ['no <command>',          'Negate a command'],
+      ['end',                   'Return to privileged EXEC mode'],
+      ['exit',                  'Exit global config mode'],
+    ];
+    cmds.forEach(([c,d]) => cliLine(`  ${padRight(c,40)} ${d}`));
+  } else if (cfg.ifMode) {
+    const cmds = [
+      ['ip address <ip> <mask>','Assign IP address'],
+      ['no ip address',         'Remove IP address'],
+      ['no shutdown',           'Enable the interface'],
+      ['shutdown',              'Disable the interface'],
+      ['description <text>',   'Set interface description'],
+      ['duplex <full|half|auto>','Set duplex mode'],
+      ['speed <10|100|1000|auto>','Set interface speed'],
+      ['exit',                  'Return to global config mode'],
+      ['end',                   'Return to privileged EXEC mode'],
+    ];
+    cmds.forEach(([c,d]) => cliLine(`  ${padRight(c,36)} ${d}`));
+  }
+  cliBlank();
+}
+
+// ── MAIN COMMAND PROCESSOR ───────────────────────────────────────────────────
+function processCommand(raw) {
+  if (!cliDevice) return;
+  const cfg = getDeviceConfig(cliDevice.id);
+  const tokens = raw.trim().split(/\s+/);
+  const cmd = tokens[0].toLowerCase();
+
+  if (cmd === 'exit' || cmd === 'quit') {
+    if (cfg.ifMode) { cfg.ifMode = null; return; }
+    if (cfg.configMode) { cfg.configMode = false; return; }
+    if (cfg.privileged) { cfg.privileged = false; return; }
+    closeCLI(); return;
+  }
+  if (cmd === 'end') {
+    cfg.ifMode = null; cfg.configMode = false; return;
+  }
+
+  if (cmd === 'enable') {
+    if (cfg.privileged) { cliLine(`${cliDeviceHostname()}# already in privileged mode.`, 'cli-warn'); return; }
+    cfg.privileged = true;
+    cliLine('', 'cli-out');
+    return;
+  }
+
+  if (cmd === 'disable') {
+    cfg.privileged = false; cfg.configMode = false; cfg.ifMode = null; return;
+  }
+
+  if (cmd === 'configure' || (cmd === 'conf' && tokens[1]?.toLowerCase().startsWith('t'))) {
+    if (!cfg.privileged) { notPriv(); return; }
+    cfg.configMode = true; cfg.ifMode = null;
+    cliLine('Enter configuration commands, one per line.  End with CNTL/Z.', 'cli-out');
+    return;
+  }
+
+  if (cmd === 'hostname' && cfg.configMode) {
+    const name = tokens[1];
+    if (!name) { cliLine('% Incomplete command.', 'cli-err'); return; }
+    cfg.hostname = name;
+    document.getElementById('cli-device-name').textContent = `${name} — IOS CLI`;
+    cliDevice.name = name;
+    const el = document.getElementById(cliDevice.id);
+    if (el) el.querySelector('.node-label').textContent = name;
+    log(`${name}: hostname set`, 'info');
+    return;
+  }
+
+  if ((cmd === 'interface' || cmd === 'int') && cfg.configMode) {
+    if (!cfg.privileged) { notPriv(); return; }
+    const ifName = tokens.slice(1).join(' ');
+    if (!ifName) { cliLine('% Incomplete command.', 'cli-err'); return; }
+    const resolved = resolveIface(ifName, cliDevice.type);
+    ensureIface(cfg, resolved);
+    cfg.ifMode = resolved;
+    return;
+  }
+
+  if (cmd === 'ip' && tokens[1]?.toLowerCase() === 'address') {
+    if (!cfg.configMode || !cfg.ifMode) { cliLine('% IP address can only be set in interface configuration mode.', 'cli-err'); return; }
+    const ip = tokens[2], mask = tokens[3];
+    if (!ip || !mask) { cliLine('% Incomplete command.', 'cli-err'); return; }
+    if (!validIP(ip) || !validIP(mask)) { cliLine('% Invalid IP address or mask.', 'cli-err'); return; }
+    const iface = ensureIface(cfg, cfg.ifMode);
+    iface.ip = ip; iface.mask = mask;
+    cliDevice.props['IP Addr'] = ip;
+    cliLine(`% IP address ${ip} ${mask} assigned to ${cfg.ifMode}.`, 'cli-ok');
+    log(`${cliDeviceHostname()}: ${cfg.ifMode} → ${ip}/${maskToCidr(mask)}`, 'info');
+    return;
+  }
+
+  if (cmd === 'no' && tokens[1]?.toLowerCase() === 'ip' && tokens[2]?.toLowerCase() === 'address') {
+    if (!cfg.ifMode) { cliLine('% Not in interface mode.', 'cli-err'); return; }
+    const iface = ensureIface(cfg, cfg.ifMode);
+    iface.ip = ''; iface.mask = '';
+    cliLine(`% IP address removed from ${cfg.ifMode}.`, 'cli-warn');
+    return;
+  }
+
+  if (cmd === 'no' && tokens[1]?.toLowerCase() === 'shutdown') {
+    if (!cfg.ifMode) { cliLine('% Not in interface mode.', 'cli-err'); return; }
+    const iface = ensureIface(cfg, cfg.ifMode);
+    iface.shutdown = false;
+    cliLine(`%LINK-5-CHANGED: Interface ${cfg.ifMode}, changed state to up`, 'cli-ok');
+    cliLine(`%LINEPROTO-5-UPDOWN: Line protocol on Interface ${cfg.ifMode}, changed state to up`, 'cli-ok');
+    return;
+  }
+
+  if (cmd === 'shutdown' && cfg.ifMode) {
+    const iface = ensureIface(cfg, cfg.ifMode);
+    iface.shutdown = true;
+    cliLine(`%LINK-5-CHANGED: Interface ${cfg.ifMode}, changed state to administratively down`, 'cli-warn');
+    return;
+  }
+
+  if (cmd === 'description' && cfg.ifMode) {
+    const desc = tokens.slice(1).join(' ');
+    ensureIface(cfg, cfg.ifMode).desc = desc;
+    cliLine(`% Description set on ${cfg.ifMode}.`, 'cli-ok');
+    return;
+  }
+
+  if ((cmd === 'duplex' || cmd === 'speed') && cfg.ifMode) {
+    const val = tokens[1];
+    if (!val) { cliLine('% Incomplete command.', 'cli-err'); return; }
+    cliLine(`% ${padRight(cmd,8)} ${val} set on ${cfg.ifMode}.`, 'cli-ok');
+    return;
+  }
+
+  if (cmd === 'ip' && tokens[1]?.toLowerCase() === 'route' && cfg.configMode) {
+    const dest=tokens[2], mask=tokens[3], nh=tokens[4];
+    if (!dest||!mask||!nh) { cliLine('% Incomplete command.', 'cli-err'); return; }
+    if (!validIP(dest)||!validIP(mask)||!validIP(nh)) { cliLine('% Invalid IP parameters.', 'cli-err'); return; }
+    if (!cfg.routes) cfg.routes = [];
+    cfg.routes.push({ dest, mask, nh });
+    cliLine(`% Static route ${dest}/${maskToCidr(mask)} via ${nh} added.`, 'cli-ok');
+    return;
+  }
+
+  if (cmd === 'enable' && tokens[1]?.toLowerCase() === 'secret' && cfg.configMode) {
+    cfg.enableSecret = tokens[2] || '';
+    cliLine('% Enable secret set.', 'cli-ok');
+    return;
+  }
+
+  if (cmd === 'banner' && tokens[1]?.toLowerCase() === 'motd' && cfg.configMode) {
+    cfg.bannerMotd = tokens.slice(2).join(' ').replace(/^#|#$/g,'').trim();
+    cliLine('% Banner MOTD set.', 'cli-ok');
+    return;
+  }
+
+  if (cmd === 'vlan' && cfg.configMode) {
+    const vid = tokens[1];
+    if (!vid || isNaN(vid)) { cliLine('% Invalid VLAN ID.', 'cli-err'); return; }
+    if (!cfg.vlans[vid]) cfg.vlans[vid] = { name: `VLAN${vid}` };
+    cliLine(`% VLAN ${vid} created/accessed.`, 'cli-ok');
+    cfg.ifMode = `vlan-${vid}`;
+    return;
+  }
+
+  if (cmd === 'no') {
+    cliLine(`% "no ${tokens.slice(1).join(' ')}" applied.`, 'cli-warn');
+    return;
+  }
+
+  if (cmd === 'copy' && cfg.privileged) {
+    const src = tokens[1]?.toLowerCase(), dst = tokens[2]?.toLowerCase();
+    if (src==='running-config'&&dst==='startup-config') {
+      cliLine('Destination filename [startup-config]? ', 'cli-out');
+      cliLine('Building configuration...', 'cli-out');
+      cliLine('[OK]', 'cli-ok');
+      log(`${cliDeviceHostname()}: config saved`, 'success');
+    } else { cliLine('% Unsupported copy operation.', 'cli-err'); }
+    return;
+  }
+
+  if (cmd === 'reload' && cfg.privileged) {
+    cliLine('Proceed with reload? [confirm]', 'cli-warn');
+    cliLine('% Reload simulation — configuration preserved.', 'cli-out');
+    cliLine('System Bootstrap, Version 15.1 — Simulated', 'cli-banner');
+    cliLine('Press RETURN to get started!', 'cli-ok');
+    cfg.privileged = false; cfg.configMode = false; cfg.ifMode = null;
+    return;
+  }
+
+  if (cmd === 'ping') {
+    const target = tokens[1];
+    if (!target) { cliLine('% Incomplete command.', 'cli-err'); return; }
+    cliLine(`Type escape sequence to abort.`, 'cli-out');
+    cliLine(`Sending 5, 100-byte ICMP Echos to ${target}, timeout is 2 seconds:`, 'cli-out');
+
+    // Find destination device on the canvas matching target IP
+    let targetDev = devices.find(d => {
+      if (d.props['IP Addr'] === target) return true;
+      const c = deviceConfigs[d.id];
+      if (c && c.interfaces) {
+        return Object.values(c.interfaces).some(i => i.ip === target);
+      }
+      return false;
+    });
+
+    let isReachable = false;
+    if (targetDev) {
+      if (targetDev.id === cliDevice.id) {
+        isReachable = true;
+      } else {
+        // BFS to locate structural link route
+        const queue = [cliDevice.id];
+        const visited = new Set([cliDevice.id]);
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          if (curr === targetDev.id) {
+            isReachable = true;
+            break;
+          }
+          const connectedNodes = connections
+            .filter(c => c.from === curr || c.to === curr)
+            .map(c => c.from === curr ? c.to : c.from);
+          for (const neighbor of connectedNodes) {
+            if (!visited.has(neighbor)) {
+              visited.add(neighbor);
+              queue.push(neighbor);
+            }
+          }
+        }
+      }
+    }
+
+    const success = isReachable;
+    const dots = success ? '!!!!!' : '.....';
+
+    setTimeout(() => {
+      cliLine(dots, success ? 'cli-ok' : 'cli-err');
+      const rate = success ? 100 : 0;
+      cliLine(`Success rate is ${rate} percent (${success ? 5 : 0}/5), round-trip min/avg/max = ${success ? '1/2/4' : '—'} ms`, 'cli-out');
+      if (success && targetDev.id !== cliDevice.id) {
+        animatePacket(cliDevice, targetDev, { id: 'temp-ping', from: cliDevice.id, to: targetDev.id });
+        log(`CLI Ping: Network route traced successfully from ${cliDeviceHostname()} to ${target}`, 'success');
+      } else if (targetDev && !isReachable) {
+        log(`CLI Ping: Target host ${targetDev.name} is configured but unreachable (unlinked topology)`, 'warn');
+      } else {
+        log(`CLI Ping: Host ${target} is unreachable / silent`, 'error');
+      }
+      updatePromptLabel();
+    }, 450);
+
+    return;
+  }
+
+  if (cmd === 'show') {
+    if (!cfg.privileged) { notPriv(); return; }
+    const sub = tokens[1]?.toLowerCase();
+    const sub2 = tokens[2]?.toLowerCase();
+
+    if (sub === 'version') { showVersion(); return; }
+    if (sub === 'running-config' || (sub === 'run')) { showRunningConfig(cfg); return; }
+    if (sub === 'startup-config') { cliLine('startup-config is not present', 'cli-warn'); return; }
+    if (sub === 'interfaces') { showInterfaces(cfg); return; }
+    if (sub === 'ip' && sub2 === 'interface') { showIPIntBrief(cfg); return; }
+    if (sub === 'ip' && sub2 === 'route') { showRoutes(cfg); return; }
+    if (sub === 'vlan') { showVlans(cfg); return; }
+    if (sub === 'clock') { cliLine(`*${new Date().toUTCString()}`, 'cli-out'); return; }
+    if (sub === 'cdp' && tokens[2]==='neighbors') { showCDPNeighbors(); return; }
+    if (sub === 'history') { cfg.history.forEach((h,i) => cliLine(`  ${i+1}  ${h}`)); return; }
+    cliLine(`% Unknown show command: "${tokens.slice(1).join(' ')}"`, 'cli-err');
+    return;
+  }
+
+  if (cmd === 'ssid' && cfg.configMode && (cliDevice.type === 'ap' || cliDevice.type === 'wrouter')) {
+    const ssid = tokens.slice(1).join(' ');
+    if (!ssid) { cliLine('% Incomplete command.', 'cli-err'); return; }
+    cfg.ssid = ssid;
+    cliDevice.props['SSID'] = ssid;
+    cliLine(`% SSID set to "${ssid}".`, 'cli-ok');
+    return;
+  }
+
+  if (cmd === 'channel' && cfg.configMode && cfg.ifMode) {
+    const ch = tokens[1];
+    cfg.channel = ch;
+    cliLine(`% Radio channel set to ${ch}.`, 'cli-ok');
+    return;
+  }
+
+  cliLine(`% Unknown command or not in correct mode: "${raw}"`, 'cli-err');
+  cliLine(`  Type "?" for available commands.`, 'cli-out');
+}
+
+// ── SHOW COMMANDS ─────────────────────────────────────────────────────────────
+function showVersion() {
+  const type = cliDevice.type;
+  const typeMap = {
+    router:'Cisco 2911 Integrated Services Router',
+    switch:'Cisco Catalyst 2960-X Series Switch',
+    hub:'Cisco Micro Hub',
+    firewall:'Cisco ASA 5506-X',
+    pc:'Cisco Compatible Endpoint',
+    laptop:'Cisco Compatible Mobile Endpoint',
+    server:'Cisco UCS C-Series Server',
+    cloud:'Cisco Internet Gateway',
+    wrouter:'Cisco 891F Wireless Integrated Services Router',
+    wlc:'Cisco 5520 Wireless LAN Controller',
+    ap:'Cisco Aironet 3802I Access Point',
+  };
+  const model = typeMap[type] || 'Cisco Device';
+  const hostname = cliDeviceHostname();
+  cliBlank();
+  cliLine(`Cisco IOS Software, Version 15.7(3)M3, RELEASE SOFTWARE (fc2)`, 'cli-banner');
+  cliLine(`Technical Support: http://www.cisco.com/techsupport`, 'cli-out');
+  cliLine(`Copyright (c) 1986-2023 by Cisco Systems, Inc.`, 'cli-out');
+  cliBlank();
+  cliLine(`${model}`, 'cli-hl');
+  cliLine(`Hostname: ${hostname}`, 'cli-out');
+  cliLine(`Processor board ID FTX1234ABCD`, 'cli-out');
+  cliLine(`Cisco IOS running — NetDraw Simulator`, 'cli-out');
+  cliLine(`Configuration register is 0x2102`, 'cli-out');
+  cliBlank();
+}
+
+function showRunningConfig(cfg) {
+  const hostname = cliDeviceHostname();
+  cliBlank();
+  cliLine('Building configuration...', 'cli-out');
+  cliBlank();
+  cliLine('Current configuration:', 'cli-ok');
+  cliLine('!', 'cli-out');
+  cliLine(`version 15.7`, 'cli-out');
+  cliLine(`!`, 'cli-out');
+  cliLine(`hostname ${hostname}`, 'cli-hl');
+  if (cfg.enableSecret) cliLine(`enable secret ${cfg.enableSecret}`, 'cli-out');
+  if (cfg.bannerMotd)   cliLine(`banner motd ^${cfg.bannerMotd}^`, 'cli-out');
+  cliLine('!', 'cli-out');
+
+  const ifaces = defaultIfaces(cliDevice.type);
+  ifaces.forEach(name => {
+    const iface = cfg.interfaces[name] || { ip:'', mask:'', shutdown: true, desc:'' };
+    cliLine(`interface ${name}`, 'cli-hl');
+    if (iface.desc) cliLine(` description ${iface.desc}`, 'cli-out');
+    if (iface.ip)   cliLine(` ip address ${iface.ip} ${iface.mask}`, 'cli-out');
+    else            cliLine(` no ip address`, 'cli-out');
+    if (iface.shutdown) cliLine(` shutdown`, 'cli-warn');
+    else                cliLine(` no shutdown`, 'cli-ok');
+    cliLine('!', 'cli-out');
+  });
+
+  if (cfg.routes && cfg.routes.length) {
+    cfg.routes.forEach(r => cliLine(`ip route ${r.dest} ${r.mask} ${r.nh}`, 'cli-out'));
+    cliLine('!', 'cli-out');
+  }
+
+  if (Object.keys(cfg.vlans).length) {
+    Object.entries(cfg.vlans).forEach(([id, v]) => {
+      cliLine(`vlan ${id}`, 'cli-hl');
+      cliLine(` name ${v.name}`, 'cli-out');
+    });
+    cliLine('!', 'cli-out');
+  }
+
+  if (cfg.ssid) cliLine(`ssid ${cfg.ssid}`, 'cli-out');
+
+  cliLine('end', 'cli-ok');
+  cliBlank();
+}
+
+function showInterfaces(cfg) {
+  const ifaces = defaultIfaces(cliDevice.type);
+  cliBlank();
+  ifaces.forEach(name => {
+    const iface = cfg.interfaces[name] || { ip:'', mask:'', shutdown: true, desc:'' };
+    const state = iface.shutdown ? 'administratively down' : 'up';
+    const proto  = iface.shutdown ? 'down' : 'up';
+    cliLine(`${name} is ${state}, line protocol is ${proto}`, iface.shutdown ? 'cli-warn' : 'cli-ok');
+    if (iface.desc) cliLine(`  Description: ${iface.desc}`, 'cli-out');
+    if (iface.ip)   cliLine(`  Internet address is ${iface.ip}/${maskToCidr(iface.mask)}`, 'cli-out');
+    else            cliLine(`  Internet address is not set`, 'cli-out');
+    cliLine(`  MTU 1500 bytes, BW 1000000 Kbit/sec`, 'cli-out');
+    cliLine(`  5 minute input rate 0 bits/sec, 0 packets/sec`, 'cli-out');
+    cliLine(`  5 minute output rate 0 bits/sec, 0 packets/sec`, 'cli-out');
+    cliBlank();
+  });
+}
+
+function showIPIntBrief(cfg) {
+  const ifaces = defaultIfaces(cliDevice.type);
+  cliBlank();
+  cliLine(padRight('Interface',26) + padRight('IP-Address',18) + padRight('OK?',6) + padRight('Method',10) + padRight('Status',24) + 'Protocol', 'cli-hl');
+  ifaces.forEach(name => {
+    const iface = cfg.interfaces[name] || { ip:'', mask:'', shutdown: true };
+    const ip     = iface.ip || 'unassigned';
+    const ok     = iface.ip ? 'YES' : 'YES';
+    const method = iface.ip ? 'manual' : 'unset';
+    const status = iface.shutdown ? 'administratively down' : 'up';
+    const proto  = iface.shutdown ? 'down' : 'up';
+    cliLine(padRight(name,26)+padRight(ip,18)+padRight(ok,6)+padRight(method,10)+padRight(status,24)+proto, iface.shutdown?'cli-warn':'cli-out');
+  });
+  cliBlank();
+}
+
+function showRoutes(cfg) {
+  cliBlank();
+  cliLine('Codes: C - connected, S - static, R - RIP, O - OSPF', 'cli-out');
+  cliBlank();
+  const ifaces = defaultIfaces(cliDevice.type);
+  ifaces.forEach(name => {
+    const iface = cfg.interfaces[name];
+    if (iface && iface.ip && !iface.shutdown) {
+      cliLine(`C    ${iface.ip}/${maskToCidr(iface.mask)} is directly connected, ${name}`, 'cli-ok');
+    }
+  });
+  if (cfg.routes && cfg.routes.length) {
+    cfg.routes.forEach(r => cliLine(`S    ${r.dest}/${maskToCidr(r.mask)} [1/0] via ${r.nh}`, 'cli-out'));
+  }
+  cliBlank();
+}
+
+function showVlans(cfg) {
+  cliBlank();
+  cliLine(padRight('VLAN',8)+padRight('Name',22)+'Status', 'cli-hl');
+  cliLine(padRight('1',8)+padRight('default',22)+'active', 'cli-out');
+  Object.entries(cfg.vlans).forEach(([id, v]) => {
+    cliLine(padRight(id,8)+padRight(v.name,22)+'active', 'cli-out');
+  });
+  cliBlank();
+}
+
+function showCDPNeighbors() {
+  cliBlank();
+  cliLine('Capability Codes: R-Router, T-Trans Bridge, B-Source Route Bridge', 'cli-out');
+  cliLine('                  S-Switch, H-Host, I-IGMP, r-Repeater', 'cli-out');
+  cliBlank();
+  cliLine(padRight('Device ID',18)+padRight('Local Intrfce',16)+padRight('Holdtme',10)+padRight('Capability',14)+'Platform', 'cli-hl');
+  const myConns = connections.filter(c => c.from === cliDevice.id || c.to === cliDevice.id);
+  if (myConns.length === 0) { cliLine('  (none)', 'cli-out'); cliBlank(); return; }
+  myConns.forEach(conn => {
+    const otherId = conn.from === cliDevice.id ? conn.to : conn.from;
+    const other   = devices.find(d => d.id === otherId);
+    if (!other) return;
+    const cap = { router:'R',switch:'S',hub:'H',firewall:'R',pc:'H',laptop:'H',server:'H',cloud:'R',wrouter:'R',wlc:'S',ap:'R' }[other.type] || 'H';
+    cliLine(padRight(other.name,18)+padRight('Gig0/0',16)+padRight('120',10)+padRight(cap,14)+other.type.toUpperCase(), 'cli-out');
+  });
+  cliBlank();
+}
+
+// ── UTILITY ──────────────────────────────────────────────────────────────────
+function notPriv() {
+  cliLine('% This command is not available in user EXEC mode.', 'cli-err');
+  cliLine("  Use 'enable' to enter privileged mode.", 'cli-out');
+}
+
+function validIP(s) {
+  return /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every(n => +n >= 0 && +n <= 255);
+}
+
+function maskToCidr(mask) {
+  if (!mask) return '?';
+  try {
+    return mask.split('.').reduce((acc,oct) => acc + (parseInt(oct,10)>>>0).toString(2).split('').filter(b=>b==='1').length, 0);
+  } catch { return '?'; }
+}
+
+function resolveIface(name, type) {
+  const lc = name.toLowerCase();
+  const ifaces = defaultIfaces(type);
+  const exact = ifaces.find(i => i.toLowerCase() === lc);
+  if (exact) return exact;
+  const abbrev = { 'gig':'GigabitEthernet','gi':'GigabitEthernet','g':'GigabitEthernet',
+                   'fa':'FastEthernet','f':'FastEthernet','se':'Serial','s':'Serial',
+                   'dot11':'Dot11Radio','wi':'Wireless','vl':'Vlan','man':'Management' };
+  for (const [prefix, full] of Object.entries(abbrev)) {
+    if (lc.startsWith(prefix)) {
+      const suffix = name.slice(prefix.length);
+      const resolved = full + suffix;
+      const match = ifaces.find(i => i.toLowerCase() === resolved.toLowerCase());
+      return match || resolved;
+    }
+  }
+  return name;
+}
+
+// ── STARTUP ────────────────────────────────────────────────────────────────────
+log('NetDraw initialized', 'success');
+log('Drag devices from the sidebar onto the canvas', 'info');
+log('Press S=Select, C=Connect, D=Delete, L=Label, N=Notepad', 'info');
+setStatus('◈ Ready — drag devices from sidebar to canvas');
+
+// ══════════════════════════════════════════════════════════════════════════════
+// WHITEBOARD ENGINE
+// ══════════════════════════════════════════════════════════════════════════════
+(function() {
+  'use strict';
+
+  let wbActive   = false;
+  let wbTool     = 'pen';
+  let wbColor    = '#ff6b35';
+  let wbSize     = 4;
+  let wbOpacity  = 1.0;
+  let wbDrawing  = false;
+  let wbStartX   = 0;
+  let wbStartY   = 0;
+  let wbLastX    = 0;
+  let wbLastY    = 0;
+
+  let wbUndoStack = [];
+  let wbRedoStack = [];
+  const WB_MAX_HISTORY = 40;
+
+  let wbShapeSnapshot = null;
+
+  let wbCanvas = null;
+  let wbCtx    = null;
+
+  let wbTextActive = false;
+  let wbTextX = 0;
+  let wbTextY = 0;
+
+  function wbInit() {
+    wbCanvas = document.getElementById('wb-canvas');
+    wbCtx    = wbCanvas.getContext('2d');
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const overlay = document.getElementById('wb-overlay');
+    overlay.addEventListener('mousedown',  onDown);
+    overlay.addEventListener('mousemove',  onMove);
+    overlay.addEventListener('mouseup',    onUp);
+    overlay.addEventListener('mouseleave', onUp);
+
+    overlay.addEventListener('touchstart',  e => { e.preventDefault(); onDown(touchToMouse(e)); }, { passive: false });
+    overlay.addEventListener('touchmove',   e => { e.preventDefault(); onMove(touchToMouse(e)); }, { passive: false });
+    overlay.addEventListener('touchend',    e => { e.preventDefault(); onUp(touchToMouse(e));   }, { passive: false });
+
+    document.addEventListener('keydown', e => {
+      if (!wbActive) return;
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); wbUndo(); }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'z'))) { e.preventDefault(); wbRedo(); }
+      if (e.key === 'Escape') { commitTextInput(); }
+    });
+  }
+
+  function resizeCanvas() {
+    const wrap = document.getElementById('canvas-wrap');
+    if (!wrap || !wbCanvas) return;
+    const r = wrap.getBoundingClientRect();
+    let img = null;
+    if (wbCanvas.width > 0 && wbCanvas.height > 0) {
+      img = wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height);
+    }
+    wbCanvas.width  = r.width;
+    wbCanvas.height = r.height;
+    if (img) wbCtx.putImageData(img, 0, 0);
+  }
+
+  window.toggleWhiteboard = function() {
+    wbActive = !wbActive;
+    const overlay  = document.getElementById('wb-overlay');
+    const toolbar  = document.getElementById('wb-toolbar');
+    const hint     = document.getElementById('wb-hint');
+    const toggleBtn = document.getElementById('wb-toggle-btn');
+
+    if (wbActive) {
+      overlay.classList.add('active');
+      toolbar.classList.add('active');
+      hint.classList.add('active');
+      toggleBtn.classList.add('active');
+      overlay.className = 'active wb-cursor-' + wbTool;
+      resizeCanvas();
+      log('Whiteboard enabled — draw over the diagram', 'info');
+    } else {
+      overlay.classList.remove('active');
+      toolbar.classList.remove('active');
+      hint.classList.remove('active');
+      toggleBtn.classList.remove('active');
+      commitTextInput();
+      wbDrawing = false;
+      log('Whiteboard disabled', 'info');
+    }
+  };
+
+  window.wbSetTool = function(tool) {
+    commitTextInput();
+    wbTool = tool;
+    document.querySelectorAll('.wb-tool').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById('wbt-' + tool);
+    if (btn) btn.classList.add('active');
+    const overlay = document.getElementById('wb-overlay');
+    overlay.className = (wbActive ? 'active ' : '') + 'wb-cursor-' + tool;
+  };
+
+  window.wbSetColor = function(el) {
+    wbColor = el.dataset.color;
+    document.querySelectorAll('.wb-swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('wb-custom-color').value = wbColor;
+  };
+
+  window.wbSetCustomColor = function(val) {
+    wbColor = val;
+    document.querySelectorAll('.wb-swatch').forEach(s => s.classList.remove('active'));
+  };
+
+  window.wbSetSize = function(val) {
+    wbSize = parseInt(val);
+    document.getElementById('wb-size-val').textContent = val;
+  };
+
+  window.wbSetOpacity = function(val) {
+    wbOpacity = parseInt(val) / 100;
+    document.getElementById('wb-opacity-val').textContent = val + '%';
+  };
+
+  function pushUndo() {
+    const snap = wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height);
+    wbUndoStack.push(snap);
+    if (wbUndoStack.length > WB_MAX_HISTORY) wbUndoStack.shift();
+    wbRedoStack = [];
+  }
+
+  window.wbUndo = function() {
+    if (!wbUndoStack.length) return;
+    const current = wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height);
+    wbRedoStack.push(current);
+    const prev = wbUndoStack.pop();
+    wbCtx.putImageData(prev, 0, 0);
+  };
+
+  window.wbRedo = function() {
+    if (!wbRedoStack.length) return;
+    const current = wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height);
+    wbUndoStack.push(current);
+    const next = wbRedoStack.pop();
+    wbCtx.putImageData(next, 0, 0);
+  };
+
+  window.wbClear = function() {
+    pushUndo();
+    wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height);
+    log('Whiteboard cleared', 'warn');
+  };
+
+  window.wbClearPresentationOnly = function() {
+    wbCtx.clearRect(0, 0, wbCanvas.width, wbCanvas.height);
+    wbUndoStack = [];
+    wbRedoStack = [];
+  };
+
+  function applyStyle(ctx) {
+    const isEraser = wbTool === 'eraser';
+    if (isEraser) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.strokeStyle = 'rgba(0,0,0,1)';
+      ctx.fillStyle   = 'rgba(0,0,0,1)';
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = hexToRgba(wbColor, wbOpacity);
+      ctx.fillStyle   = hexToRgba(wbColor, wbOpacity * 0.25);
+    }
+    ctx.lineWidth   = wbSize;
+    ctx.lineCap     = 'round';
+    ctx.lineJoin    = 'round';
+  }
+
+  function hexToRgba(hex, a) {
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  function pos(e) {
+    const r = wbCanvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function touchToMouse(e) {
+    const t = e.touches[0] || e.changedTouches[0];
+    return { clientX: t.clientX, clientY: t.clientY, preventDefault: () => {} };
+  }
+
+  function onDown(e) {
+    if (!wbActive) return;
+    const p = pos(e);
+
+    if (wbTextActive) {
+      commitTextInput();
+      if (wbTool === 'text') {
+        showTextInput(p.x, p.y);
+      }
+      return;
+    }
+
+    if (wbTool === 'text') {
+      showTextInput(p.x, p.y);
+      return;
+    }
+
+    pushUndo();
+    wbDrawing = true;
+    wbStartX = wbLastX = p.x;
+    wbStartY = wbLastY = p.y;
+
+    if (['line','rect','circle','arrow'].includes(wbTool)) {
+      wbShapeSnapshot = wbCtx.getImageData(0, 0, wbCanvas.width, wbCanvas.height);
+    }
+
+    if (['pencil', 'pen', 'marker', 'highlighter', 'eraser'].includes(wbTool)) {
+      applyStyle(wbCtx);
+      if (wbTool === 'pencil') {
+        wbCtx.lineWidth = Math.max(1, wbSize * 0.4);
+      } else if (wbTool === 'marker') {
+        wbCtx.globalAlpha = 0.6;
+        wbCtx.lineWidth   = wbSize * 2.5;
+      } else if (wbTool === 'highlighter') {
+        wbCtx.globalAlpha = 0.3;
+        wbCtx.lineWidth   = wbSize * 4.5;
+      }
+      wbCtx.beginPath();
+      wbCtx.moveTo(p.x, p.y);
+      wbCtx.lineTo(p.x + 0.1, p.y + 0.1);
+      wbCtx.stroke();
+    }
+  }
+
+  function onMove(e) {
+    if (!wbActive || !wbDrawing) return;
+    const p = pos(e);
+
+    if (['pencil', 'pen', 'marker', 'highlighter', 'eraser'].includes(wbTool)) {
+      applyStyle(wbCtx);
+      if (wbTool === 'pencil') {
+        wbCtx.lineWidth = Math.max(1, wbSize * 0.4);
+      } else if (wbTool === 'marker') {
+        wbCtx.globalAlpha = 0.6;
+        wbCtx.lineWidth   = wbSize * 2.5;
+      } else if (wbTool === 'highlighter') {
+        wbCtx.globalAlpha = 0.3;
+        wbCtx.lineWidth   = wbSize * 4.5;
+      }
+      wbCtx.lineTo(p.x, p.y);
+      wbCtx.stroke();
+      wbCtx.beginPath();
+      wbCtx.moveTo(p.x, p.y);
+    } else if (['line','rect','circle','arrow'].includes(wbTool)) {
+      if (wbShapeSnapshot) wbCtx.putImageData(wbShapeSnapshot, 0, 0);
+      drawShape(wbCtx, wbTool, wbStartX, wbStartY, p.x, p.y, false);
+    }
+
+    wbLastX = p.x;
+    wbLastY = p.y;
+  }
+
+  function onUp(e) {
+    if (!wbActive || !wbDrawing) return;
+    const p = pos(e);
+    wbDrawing = false;
+    wbCtx.globalAlpha = 1;
+
+    if (['line','rect','circle','arrow'].includes(wbTool)) {
+      if (wbShapeSnapshot) wbCtx.putImageData(wbShapeSnapshot, 0, 0);
+      drawShape(wbCtx, wbTool, wbStartX, wbStartY, p.x, p.y, true);
+    }
+    wbShapeSnapshot = null;
+  }
+
+  function drawShape(ctx, tool, x1, y1, x2, y2, fill) {
+    applyStyle(ctx);
+    ctx.beginPath();
+
+    if (tool === 'line') {
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+    } else if (tool === 'rect') {
+      ctx.rect(x1, y1, x2 - x1, y2 - y1);
+      if (fill) ctx.fill();
+      ctx.stroke();
+
+    } else if (tool === 'circle') {
+      const cx = (x1 + x2) / 2;
+      const cy = (y1 + y2) / 2;
+      const rx = Math.abs(x2 - x1) / 2;
+      const ry = Math.abs(y2 - y1) / 2;
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      if (fill) ctx.fill();
+      ctx.stroke();
+
+    } else if (tool === 'arrow') {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const angle = Math.atan2(dy, dx);
+      const headLen = Math.max(12, wbSize * 3);
+
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI/6), y2 - headLen * Math.sin(angle - Math.PI/6));
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI/6), y2 - headLen * Math.sin(angle + Math.PI/6));
+      ctx.stroke();
+    }
+  }
+
+  // ── Text input ─────────────────────────────────────────────────────────────
+  function showTextInput(x, y) {
+    wbTextX = x;
+    wbTextY = y;
+    const inp = document.getElementById('wb-text-input');
+    const wrap = document.getElementById('canvas-wrap');
+    const wrapRect = wrap.getBoundingClientRect();
+    const canvasRect = wbCanvas.getBoundingClientRect();
+
+    inp.value = '';
+    inp.style.display  = 'block';
+    inp.style.left     = (canvasRect.left - wrapRect.left + x) + 'px';
+    inp.style.top      = (canvasRect.top  - wrapRect.top  + y - 4) + 'px';
+    inp.style.color    = wbColor;
+    inp.style.fontSize = Math.max(12, wbSize * 3) + 'px';
+    inp.style.opacity  = wbOpacity;
+    inp.focus();
+    wbTextActive = true;
+
+    inp.onkeydown = function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitTextInput(); }
+      if (e.key === 'Escape') commitTextInput();
+    };
+    inp.oninput = function() {
+      // auto-size
+      inp.style.width  = 'auto';
+      inp.style.height = 'auto';
+      inp.style.width  = Math.max(80, inp.scrollWidth + 10) + 'px';
+    };
+  }
+
+  function commitTextInput() {
+    const inp = document.getElementById('wb-text-input');
+    if (!wbTextActive || !inp.value.trim()) {
+      inp.style.display = 'none';
+      wbTextActive = false;
+      return;
+    }
+    pushUndo();
+    wbCtx.globalCompositeOperation = 'source-over';
+    wbCtx.globalAlpha = wbOpacity;
+    wbCtx.fillStyle   = wbColor;
+    wbCtx.font        = `${Math.max(12, wbSize * 3)}px 'Share Tech Mono', monospace`;
+    wbCtx.textBaseline = 'top';
+    const lines = inp.value.split('\n');
+    lines.forEach((line, i) => {
+      wbCtx.fillText(line, wbTextX, wbTextY + i * Math.max(12, wbSize * 3) * 1.3);
+    });
+    wbCtx.globalAlpha = 1;
+    inp.style.display = 'none';
+    wbTextActive = false;
+  }
+
+  // ── Boot ───────────────────────────────────────────────────────────────────
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wbInit);
+  } else {
+    wbInit();
+  }
+
+})(); // end IIFE
+</script>
+</body>
+</html>
